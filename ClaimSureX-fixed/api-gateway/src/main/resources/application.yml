@@ -1,0 +1,199 @@
+# ============================================================
+# ClaimSureX API Gateway - Shared Application Configuration
+# Port 9999 (matches frontend proxy target)
+# ============================================================
+
+server:
+  port: 9999
+
+spring:
+  application:
+    name: api-gateway
+  profiles:
+    default: dev
+
+  # Force reactive web mode - required when JPA is also on the classpath
+  main:
+    web-application-type: reactive
+
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+
+  jpa:
+    show-sql: false
+    # Defer JPA's first session until after schema + data.sql have run.
+    # Without this, data.sql executes BEFORE Hibernate creates the tables
+    # and every INSERT fails with "table doesn't exist".
+    defer-datasource-initialization: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  # Always run data.sql on startup (skipped if rows already exist via INSERT IGNORE)
+  sql:
+    init:
+      mode: always
+
+  # ---- Gateway routes - ClaimSureX microservices --------------------------
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: false
+          lower-case-service-id: true
+
+      routes:
+        # ── Policy Service (port 8001) ──────────────────────────────────────
+        # NOTE: Spring Cloud Gateway 2024.0.x does not reliably parse
+        # comma-separated paths inside a single Path predicate. We declare
+        # one route per path-prefix so EVERY path matches its target service.
+        - id: policy-route-policies
+          uri: lb://policyService
+          predicates:
+            - Path=/api/policies/**
+        - id: policy-route-coverages
+          uri: lb://policyService
+          predicates:
+            - Path=/api/coverages/**
+
+        # ── FNOL Service (port 8002) ────────────────────────────────────────
+        - id: fnol-route
+          uri: lb://fnol-service1
+          predicates:
+            - Path=/api/fnol/**
+
+        # ── Claim Assessment Service (port 8004) ────────────────────────────
+        - id: assessment-route-assessments
+          uri: lb://claim-assessment-service
+          predicates:
+            - Path=/api/assessments/**
+        - id: assessment-route-investigations
+          uri: lb://claim-assessment-service
+          predicates:
+            - Path=/api/investigations/**
+        - id: assessment-route-adjuster-tasks
+          uri: lb://claim-assessment-service
+          predicates:
+            - Path=/api/adjuster-tasks/**
+        - id: assessment-route-claims
+          uri: lb://claim-assessment-service
+          predicates:
+            - Path=/api/claims/**
+
+        # ── Claim Adjudication Service (port 8005) ──────────────────────────
+        - id: adjudication-route
+          uri: lb://claim-adjudication-service
+          predicates:
+            - Path=/api/adjudications/**
+
+        # ── Settlement Payment Service (port 8006) ──────────────────────────
+        - id: settlement-route-settlements
+          uri: lb://settlement-payment-service
+          predicates:
+            - Path=/api/settlements/**
+        - id: settlement-route-payments
+          uri: lb://settlement-payment-service
+          predicates:
+            - Path=/api/payments/**
+        - id: settlement-route-recoveries
+          uri: lb://settlement-payment-service
+          predicates:
+            - Path=/api/recoveries/**
+
+        # ── Fraud Checks Service (port 8007) ────────────────────────────────
+        - id: fraud-route-checks
+          uri: lb://fraud-checks-service
+          predicates:
+            - Path=/api/fraud-checks/**
+        - id: fraud-route-compliance
+          uri: lb://fraud-checks-service
+          predicates:
+            - Path=/api/compliance-records/**
+        - id: fraud-route-summary
+          uri: lb://fraud-checks-service
+          predicates:
+            - Path=/api/fraud/**
+
+        # ── Analytics Service (port 8008) ───────────────────────────────────
+        - id: analytics-route
+          uri: lb://analytics-service
+          predicates:
+            - Path=/api/analytics/**
+
+        # ── Notification Service (port 8009) ────────────────────────────────
+        - id: notification-route
+          uri: lb://notification-service
+          predicates:
+            - Path=/api/notifications/**
+
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns:
+              - "http://localhost:3000"
+              - "http://localhost:3001"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            exposedHeaders:
+              - Authorization
+            allowCredentials: true
+            maxAge: 3600
+
+# ---- Eureka client registration -------------------------------------------
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+# ---- JWT configuration ----------------------------------------------------
+application:
+  security:
+    jwt:
+      # Base64-encoded HS256 key (32 bytes minimum). Override with env var in prod.
+      secret-key: 5367566B59703373367639792F423F4528482B4D6251655468576D5A71347437
+      expiration: 86400000   # 24 hours in milliseconds
+
+# ---- Actuator + Zipkin ----------------------------------------------------
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "health,info,metrics,gateway"
+  endpoint:
+    health:
+      show-details: always
+  info:
+    env:
+      enabled: true
+  zipkin:
+    tracing:
+      endpoint: http://localhost:9411/api/v2/spans
+  tracing:
+    sampling:
+      probability: 1.0
+
+info:
+  app:
+    name: ClaimSureX API Gateway
+    description: ClaimSureX - Insurance Claims Management API Gateway with Embedded Identity
+    version: 1.0.0
+
+# ---- Logging --------------------------------------------------------------
+logging:
+  level:
+    com.claiminsight.gateway: INFO
+    org.springframework.cloud.gateway: INFO
+    org.springframework.security: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"

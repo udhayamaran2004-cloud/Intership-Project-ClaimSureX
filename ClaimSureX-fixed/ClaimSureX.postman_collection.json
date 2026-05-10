@@ -1,0 +1,1263 @@
+{
+  "info": {
+    "name": "ClaimSureX - Insurance Claims Management",
+    "description": "End-to-end Postman collection covering every user story:\n- Insurance Admin, Agent, Customer, Adjuster, Investigator, Manager\n\nIMPORTANT — common errors and what they mean (updated for new gateway):\n- Auth endpoints are at /api/auth/* (not /auth/* anymore).\n- 400 on /api/auth/register => required field missing (email is now mandatory; password must be ≥8 chars).\n- 409 / IllegalArgumentException on register => username or email is already taken.\n- 401 on /api/** => you have not run Login yet, so {{accessToken}} is empty. Run Login first.\n- 403 on /api/** => you logged in as a role that doesn't have permission for that endpoint.\n\nUsage:\n1. Make sure Eureka + all 8 microservices + the api-gateway (port 9999) are running.\n2. Run any 'Register' request once (skip if it returns an 'already taken' error).\n3. Run 'Login' — auto-saves {{accessToken}} and decodes {{userId}} from the JWT.\n4. All other requests inherit Bearer auth from the collection level.\n5. Open the Postman Console (View > Show Postman Console) to see decoded token logs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "claimsurex-2026"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:9999", "type": "string" },
+    { "key": "accessToken", "value": "", "type": "string" },
+    { "key": "refreshToken", "value": "", "type": "string" },
+    { "key": "userId", "value": "1", "type": "string" },
+    { "key": "policyId", "value": "1", "type": "string" },
+    { "key": "claimId", "value": "1", "type": "string" },
+    { "key": "assessmentId", "value": "1", "type": "string" },
+    { "key": "taskId", "value": "1", "type": "string" },
+    { "key": "investigationId", "value": "1", "type": "string" },
+    { "key": "fraudCheckId", "value": "1", "type": "string" },
+    { "key": "adjudicationId", "value": "1", "type": "string" },
+    { "key": "settlementId", "value": "1", "type": "string" },
+    { "key": "paymentId", "value": "1", "type": "string" },
+    { "key": "recoveryId", "value": "1", "type": "string" },
+    { "key": "complianceId", "value": "1", "type": "string" },
+    { "key": "notificationId", "value": "1", "type": "string" },
+    { "key": "coverageId", "value": "1", "type": "string" },
+    { "key": "docId", "value": "1", "type": "string" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{accessToken}}", "type": "string" }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const url = pm.request.url.toString();",
+          "const isAuthEndpoint = url.includes('/api/auth/login') || url.includes('/api/auth/register');",
+          "const token = pm.collectionVariables.get('accessToken');",
+          "if (!isAuthEndpoint && (!token || token.length < 10)) {",
+          "  console.warn('[ClaimSureX] {{accessToken}} is empty. Run \"Login\" first or you will get 401.');",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (pm.response.code === 401) console.error('[ClaimSureX] 401 - run Login or DB password may have changed. Try \"9. Optional > Revert Password\".');",
+          "if (pm.response.code === 403) console.error('[ClaimSureX] 403 - your role lacks permission for this endpoint.');",
+          "const url = pm.request.url.toString();",
+          "const isRegister = url.includes('/api/auth/register');",
+          "const hasOwnTest = pm.info && (pm.info.requestName || '').toLowerCase().includes('login');",
+          "if (isRegister) {",
+          "  // register has its own per-request 200/201/409 test - skip generic check",
+          "  return;",
+          "}",
+          "if (hasOwnTest) return;",
+          "pm.test('Response is 2xx', function() {",
+          "  pm.expect(pm.response.code, 'response code ' + pm.response.code).to.be.within(200, 299);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "0a. Health Check (verify gateway is up)",
+      "description": "Run this FIRST. If this fails, no other request will work - the gateway is not running, port 9999 is wrong, or MySQL is down preventing gateway startup. Fix that before continuing.",
+      "item": [
+        {
+          "name": "Gateway Health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Gateway is reachable', () => pm.expect(pm.response.code).to.be.oneOf([200, 503]));",
+                  "if (pm.response.code === 200) {",
+                  "  console.log('[ClaimSureX] Gateway UP at {{baseUrl}}.');",
+                  "} else {",
+                  "  console.error('[ClaimSureX] Gateway returned ' + pm.response.code + '. Check that port 9999 is listening and MySQL is up.');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/actuator/health"
+          }
+        },
+        {
+          "name": "Eureka Registry (optional)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Eureka responds', () => pm.expect(pm.response.code).to.be.oneOf([200, 401, 404]));",
+                  "console.log('[ClaimSureX] Eureka response code:', pm.response.code, '- if 200, services are listed at http://localhost:8761');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "http://localhost:8761/eureka/apps",
+            "header": [{ "key": "Accept", "value": "application/json" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "0. Auth - Setup Users (RUN FIRST)",
+      "description": "Register one user per role. Then login as the role you want to test.",
+      "item": [
+        {
+          "name": "Register ADMIN",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Created or already exists (201/409)', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 409]));"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"admin\",\n  \"email\": \"admin@claimsurex.test\",\n  \"name\": \"Admin User\",\n  \"phone\": \"+1 555 0001\",\n  \"password\": \"Admin@123\",\n  \"role\": \"ROLE_ADMIN\"\n}" }
+          }
+        },
+        {
+          "name": "Register MANAGER",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Created or already exists (201/409)', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 409]));"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"manager\",\n  \"email\": \"manager@claimsurex.test\",\n  \"name\": \"Claims Manager\",\n  \"phone\": \"+1 555 0002\",\n  \"password\": \"Manager@123\",\n  \"role\": \"ROLE_MANAGER\"\n}" }
+          }
+        },
+        {
+          "name": "Register AGENT",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Created or already exists (201/409)', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 409]));"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"agent\",\n  \"email\": \"agent@claimsurex.test\",\n  \"name\": \"Insurance Agent\",\n  \"phone\": \"+1 555 0003\",\n  \"password\": \"Agent@123\",\n  \"role\": \"ROLE_AGENT\"\n}" }
+          }
+        },
+        {
+          "name": "Register ADJUSTER",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Created or already exists (201/409)', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 409]));"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"adjuster\",\n  \"email\": \"adjuster@claimsurex.test\",\n  \"name\": \"Claims Adjuster\",\n  \"phone\": \"+1 555 0004\",\n  \"password\": \"Adjuster@123\",\n  \"role\": \"ROLE_ADJUSTER\"\n}" }
+          }
+        },
+        {
+          "name": "Register INVESTIGATOR",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Created or already exists (201/409)', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 409]));"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"investigator\",\n  \"email\": \"investigator@claimsurex.test\",\n  \"name\": \"Field Investigator\",\n  \"phone\": \"+1 555 0005\",\n  \"password\": \"Invest@123\",\n  \"role\": \"ROLE_INVESTIGATOR\"\n}" }
+          }
+        },
+        {
+          "name": "Register CUSTOMER",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Created or already exists (201/409)', () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 409]));"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"customer\",\n  \"email\": \"customer@claimsurex.test\",\n  \"name\": \"Test Customer\",\n  \"phone\": \"+1 555 0006\",\n  \"password\": \"Customer@123\",\n  \"role\": \"ROLE_CUSTOMER\"\n}" }
+          }
+        },
+        {
+          "name": "Login (auto-saves token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login returns 200', () => pm.response.to.have.status(200));",
+                  "let data;",
+                  "try { data = pm.response.json(); } catch (e) { data = {}; }",
+                  "pm.test('accessToken present', () => pm.expect(data.accessToken, 'accessToken in body').to.be.a('string').and.not.empty);",
+                  "if (data.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', data.accessToken);",
+                  "  // New gateway puts userId inside the JWT claims, not the body.",
+                  "  let userId = 0;",
+                  "  try {",
+                  "    const payload = data.accessToken.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');",
+                  "    const claims = JSON.parse(atob(payload));",
+                  "    if (claims.userId) userId = Number(claims.userId);",
+                  "  } catch (e) { console.warn('[ClaimSureX] Could not decode JWT for userId:', e); }",
+                  "  pm.collectionVariables.set('userId', String(userId));",
+                  "  console.log('[ClaimSureX] Login OK. User:', data.username, '| role:', data.role, '| userId(from JWT):', userId, '| token saved (' + data.accessToken.length + ' chars).');",
+                  "} else {",
+                  "  console.error('[ClaimSureX] Login FAILED. Status:', pm.response.code, '| body:', pm.response.text());",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"Admin@123\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. INSURANCE ADMIN - Audit & System Management",
+      "description": "Admin user story: views audit logs and oversees system activity. The new gateway no longer exposes /auth/users (the legacy admin user CRUD was removed because it relied on a forgeable X-User-Role header). User management is now backed by JWT-gated audit logs.",
+      "item": [
+        {
+          "name": "[ADMIN] Get All Audit Logs",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/audit/logs?page=0&size=20"
+          }
+        },
+        {
+          "name": "[ADMIN] Get Audit Logs by User",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/audit/logs/user/admin?page=0&size=20"
+          }
+        },
+        {
+          "name": "[ADMIN] Get Audit Logs by Action (LOGIN_SUCCESS / REGISTER / ...)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/audit/logs/action/LOGIN_SUCCESS?page=0&size=20"
+          }
+        },
+        {
+          "name": "[ADMIN] Get Audit Logs by Date Range",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/audit/logs/range?from=2026-01-01T00:00:00&to=2030-01-01T00:00:00&page=0&size=20"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. INSURANCE AGENT - Policy Management",
+      "description": "Agent user story: creates policies for customers, manages coverage",
+      "item": [
+        {
+          "name": "Create Policy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.policyId) pm.collectionVariables.set('policyId', data.policyId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/policies",
+            "body": { "mode": "raw", "raw": "{\n  \"policyNumber\": \"POL-AUTO-001\",\n  \"customerId\": {{userId}},\n  \"productType\": \"AUTO\",\n  \"effectiveDate\": \"2026-01-01\",\n  \"expiryDate\": \"2027-01-01\",\n  \"status\": \"ACTIVE\"\n}" }
+          }
+        },
+        {
+          "name": "Get All Policies",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/policies" }
+        },
+        {
+          "name": "Get Policy by ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/policies/{{policyId}}" }
+        },
+        {
+          "name": "Get Policy by Number",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/policies/number/POL-AUTO-001" }
+        },
+        {
+          "name": "Get Policies by Customer",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/policies/customer/{{userId}}" }
+        },
+        {
+          "name": "Get Policies by Status",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/policies/status/ACTIVE" }
+        },
+        {
+          "name": "Get Policies by Product Type",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/policies/product/AUTO" }
+        },
+        {
+          "name": "Update Policy",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/policies/{{policyId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"policyNumber\": \"POL-AUTO-001\",\n  \"customerId\": {{userId}},\n  \"productType\": \"AUTO\",\n  \"effectiveDate\": \"2026-01-01\",\n  \"expiryDate\": \"2028-01-01\",\n  \"status\": \"ACTIVE\"\n}" }
+          }
+        },
+        {
+          "name": "Update Policy Status",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/policies/{{policyId}}/status",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"INACTIVE\"\n}" }
+          }
+        },
+        {
+          "name": "Add Coverage to Policy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.coverageId) pm.collectionVariables.set('coverageId', data.coverageId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/coverages",
+            "body": { "mode": "raw", "raw": "{\n  \"policyId\": {{policyId}},\n  \"coverageType\": \"COLLISION\",\n  \"limitAmount\": 50000,\n  \"deductible\": 500,\n  \"exclusionsJson\": \"{}\"\n}" }
+          }
+        },
+        {
+          "name": "Get All Coverages",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/coverages" }
+        },
+        {
+          "name": "Get Coverages by Policy",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/coverages/policy/{{policyId}}" }
+        },
+        {
+          "name": "Update Coverage",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/coverages/{{coverageId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"policyId\": {{policyId}},\n  \"coverageType\": \"COLLISION\",\n  \"limitAmount\": 75000,\n  \"deductible\": 1000,\n  \"exclusionsJson\": \"{}\"\n}" }
+          }
+        },
+        {
+          "name": "Delete Coverage",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/coverages/{{coverageId}}" }
+        },
+        {
+          "name": "Delete Policy",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/policies/{{policyId}}" }
+        }
+      ]
+    },
+    {
+      "name": "3. CUSTOMER - File & Track Claims (FNOL)",
+      "description": "Customer user story: submits FNOL (First Notice of Loss), uploads documents, tracks status",
+      "item": [
+        {
+          "name": "File a New Claim (FNOL)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.claimId) pm.collectionVariables.set('claimId', data.claimId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/fnol/claims",
+            "body": { "mode": "raw", "raw": "{\n  \"policyId\": {{policyId}},\n  \"reportedByUserId\": {{userId}},\n  \"lossDate\": \"2026-04-15\",\n  \"lossType\": \"COLLISION\",\n  \"lossDescription\": \"Rear-ended at traffic light, significant bumper damage\"\n}" }
+          }
+        },
+        {
+          "name": "Get All Claims",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/fnol/claims" }
+        },
+        {
+          "name": "Get Claim by ID (Track Status)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/fnol/claims/{{claimId}}" }
+        },
+        {
+          "name": "Get My Claims (by user)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/fnol/claims/user/{{userId}}" }
+        },
+        {
+          "name": "Get Claims by Policy",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/fnol/claims/policy/{{policyId}}" }
+        },
+        {
+          "name": "Get Claims by Status",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/fnol/claims/status/FILED" }
+        },
+        {
+          "name": "Get Claim Assessment Summary",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/fnol/claims/{{claimId}}/assessment-summary" }
+        },
+        {
+          "name": "Get Assessments for Claim",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/fnol/claims/{{claimId}}/assessments" }
+        },
+        {
+          "name": "Update Claim Status",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/fnol/claims/{{claimId}}/status?status=UNDER_REVIEW"
+          }
+        },
+        {
+          "name": "Upload Document (multipart file)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/fnol/documents/upload",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "claimId", "value": "{{claimId}}", "type": "text" },
+                { "key": "documentType", "value": "PHOTO_DAMAGE", "type": "text" },
+                { "key": "file", "type": "file", "src": [] }
+              ]
+            },
+            "description": "Select a file from disk for the 'file' key before sending."
+          }
+        },
+        {
+          "name": "Add Document by URI (no upload)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/fnol/documents",
+            "body": { "mode": "raw", "raw": "{\n  \"claimId\": {{claimId}},\n  \"documentType\": \"POLICE_REPORT\",\n  \"fileUri\": \"https://storage.example.com/reports/police-12345.pdf\"\n}" }
+          }
+        },
+        {
+          "name": "Get Documents for Claim",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/fnol/documents/{{claimId}}" }
+        },
+        {
+          "name": "Download Document",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/fnol/documents/download/{{docId}}" }
+        },
+        {
+          "name": "Delete Document",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/fnol/documents/{{docId}}" }
+        },
+        {
+          "name": "Delete Claim",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/fnol/claims/{{claimId}}" }
+        }
+      ]
+    },
+    {
+      "name": "4. CLAIMS ADJUSTER - Tasks & Assessments",
+      "description": "Adjuster user story: receives tasks, performs assessments, requests investigations",
+      "item": [
+        {
+          "name": "Create Adjuster Task",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.taskId) pm.collectionVariables.set('taskId', data.taskId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/adjuster-tasks",
+            "body": { "mode": "raw", "raw": "{\n  \"claimId\": {{claimId}},\n  \"adjusterId\": {{userId}},\n  \"taskDescription\": \"Inspect vehicle damage and obtain repair estimate\",\n  \"dueDate\": \"2026-05-20\",\n  \"status\": \"OPEN\"\n}" }
+          }
+        },
+        {
+          "name": "Get All Adjuster Tasks",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/adjuster-tasks" }
+        },
+        {
+          "name": "Get Task by ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/adjuster-tasks/{{taskId}}" }
+        },
+        {
+          "name": "Get Tasks by Claim",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/adjuster-tasks/claim/{{claimId}}" }
+        },
+        {
+          "name": "Get Tasks by Status",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/adjuster-tasks/status/OPEN" }
+        },
+        {
+          "name": "Get Overdue Tasks (all)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/adjuster-tasks/overdue" }
+        },
+        {
+          "name": "Get Overdue Tasks for Claim",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/adjuster-tasks/claim/{{claimId}}/overdue" }
+        },
+        {
+          "name": "Update Task",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/adjuster-tasks/{{taskId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"claimId\": {{claimId}},\n  \"adjusterId\": {{userId}},\n  \"taskDescription\": \"Inspect vehicle damage - completed\",\n  \"dueDate\": \"2026-05-20\",\n  \"status\": \"COMPLETED\"\n}" }
+          }
+        },
+        {
+          "name": "Delete Task",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/adjuster-tasks/{{taskId}}" }
+        },
+        {
+          "name": "Create Assessment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.assessmentId) pm.collectionVariables.set('assessmentId', data.assessmentId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/assessments",
+            "body": { "mode": "raw", "raw": "{\n  \"claimId\": {{claimId}},\n  \"assessorId\": {{userId}},\n  \"assessmentDate\": \"2026-05-01\",\n  \"estimatedLoss\": 8500.00,\n  \"notes\": \"Bumper replacement, paint, alignment check\",\n  \"status\": \"COMPLETED\"\n}" }
+          }
+        },
+        {
+          "name": "Get All Assessments",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/assessments" }
+        },
+        {
+          "name": "Get Assessment by ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/assessments/{{assessmentId}}" }
+        },
+        {
+          "name": "Get Assessments by Claim",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/assessments/claim/{{claimId}}" }
+        },
+        {
+          "name": "Get Assessments by Status",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/assessments/status/COMPLETED" }
+        },
+        {
+          "name": "Get Total Loss for Claim",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/assessments/claim/{{claimId}}/total-loss" }
+        },
+        {
+          "name": "Get Fraud Checks for Claim (cross-service)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/assessments/claim/{{claimId}}/fraud-checks" }
+        },
+        {
+          "name": "Get Claim Summary (cross-service)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/claims/{{claimId}}/summary" }
+        },
+        {
+          "name": "Get Claim Documents (cross-service)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/claims/{{claimId}}/documents" }
+        },
+        {
+          "name": "Update Assessment",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/assessments/{{assessmentId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"claimId\": {{claimId}},\n  \"assessorId\": {{userId}},\n  \"assessmentDate\": \"2026-05-01\",\n  \"estimatedLoss\": 9200.00,\n  \"notes\": \"Revised estimate after frame inspection\",\n  \"status\": \"COMPLETED\"\n}" }
+          }
+        },
+        {
+          "name": "Delete Assessment",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/assessments/{{assessmentId}}" }
+        }
+      ]
+    },
+    {
+      "name": "5. FIELD INVESTIGATOR - Investigations & Fraud",
+      "description": "Investigator user story: physical verification, fraud detection, compliance",
+      "item": [
+        {
+          "name": "Create Investigation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.investigationId) pm.collectionVariables.set('investigationId', data.investigationId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/investigations",
+            "body": { "mode": "raw", "raw": "{\n  \"claimId\": {{claimId}},\n  \"investigatorId\": {{userId}},\n  \"investigationDate\": \"2026-05-02\",\n  \"findings\": \"On-site visit confirmed damage matches reported incident. No red flags.\",\n  \"riskScore\": 25,\n  \"status\": \"COMPLETED\"\n}" }
+          }
+        },
+        {
+          "name": "Get All Investigations",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/investigations" }
+        },
+        {
+          "name": "Get Investigation by ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/investigations/{{investigationId}}" }
+        },
+        {
+          "name": "Get Investigations by Claim",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/investigations/claim/{{claimId}}" }
+        },
+        {
+          "name": "Get Investigations by Status",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/investigations/status/COMPLETED" }
+        },
+        {
+          "name": "Get High-Risk Investigations",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/investigations/high-risk/70" }
+        },
+        {
+          "name": "Update Investigation",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/investigations/{{investigationId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"claimId\": {{claimId}},\n  \"investigatorId\": {{userId}},\n  \"investigationDate\": \"2026-05-02\",\n  \"findings\": \"Updated findings after follow-up call\",\n  \"riskScore\": 30,\n  \"status\": \"COMPLETED\"\n}" }
+          }
+        },
+        {
+          "name": "Delete Investigation",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/investigations/{{investigationId}}" }
+        },
+        {
+          "name": "Create Fraud Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.fraudId) pm.collectionVariables.set('fraudCheckId', data.fraudId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/fraud-checks",
+            "body": { "mode": "raw", "raw": "{\n  \"claimId\": {{claimId}},\n  \"ruleTriggered\": \"DUPLICATE_CLAIM_CHECK\",\n  \"severity\": \"LOW\",\n  \"flaggedDate\": \"2026-05-03\",\n  \"status\": \"RESOLVED\"\n}" }
+          }
+        },
+        {
+          "name": "Get All Fraud Checks",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/fraud-checks" }
+        },
+        {
+          "name": "Get Fraud Check by ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/fraud-checks/{{fraudCheckId}}" }
+        },
+        {
+          "name": "Get Fraud Checks by Claim",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/fraud-checks/claim/{{claimId}}" }
+        },
+        {
+          "name": "Get Fraud Checks by Severity",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/fraud-checks/severity/HIGH" }
+        },
+        {
+          "name": "Get Fraud Checks by Status",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/fraud-checks/status/OPEN" }
+        },
+        {
+          "name": "Get Open Fraud Checks for Claim",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/fraud-checks/claim/{{claimId}}/open" }
+        },
+        {
+          "name": "Get Critical Fraud Checks for Claim",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/fraud-checks/claim/{{claimId}}/critical" }
+        },
+        {
+          "name": "Verify Claim Exists in FNOL (cross-service)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/fraud-checks/claim/{{claimId}}/verify-claim" }
+        },
+        {
+          "name": "Update Fraud Check",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/fraud-checks/{{fraudCheckId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"claimId\": {{claimId}},\n  \"ruleTriggered\": \"DUPLICATE_CLAIM_CHECK\",\n  \"severity\": \"MEDIUM\",\n  \"flaggedDate\": \"2026-05-03\",\n  \"status\": \"UNDER_REVIEW\"\n}" }
+          }
+        },
+        {
+          "name": "Delete Fraud Check",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/fraud-checks/{{fraudCheckId}}" }
+        },
+        {
+          "name": "Get Fraud Summary for Claim",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/fraud/{{claimId}}/summary" }
+        },
+        {
+          "name": "Create Compliance Record (KYC/AML)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.complianceId) pm.collectionVariables.set('complianceId', data.complianceId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/compliance-records",
+            "body": { "mode": "raw", "raw": "{\n  \"claimId\": {{claimId}},\n  \"checkType\": \"KYC\",\n  \"result\": \"PASS\",\n  \"checkedDate\": \"2026-05-03\",\n  \"notes\": \"Customer identity verified via passport and utility bill\"\n}" }
+          }
+        },
+        {
+          "name": "Get All Compliance Records",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/compliance-records" }
+        },
+        {
+          "name": "Get Compliance Record by ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/compliance-records/{{complianceId}}" }
+        },
+        {
+          "name": "Get Compliance by Claim",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/compliance-records/claim/{{claimId}}" }
+        },
+        {
+          "name": "Get Compliance by Check Type",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/compliance-records/check-type/KYC" }
+        },
+        {
+          "name": "Get Compliance by Result",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/compliance-records/result/PASS" }
+        },
+        {
+          "name": "Get Failed Compliance Records",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/compliance-records/claim/{{claimId}}/failed" }
+        },
+        {
+          "name": "Update Compliance Record",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/compliance-records/{{complianceId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"claimId\": {{claimId}},\n  \"checkType\": \"AML\",\n  \"result\": \"PASS\",\n  \"checkedDate\": \"2026-05-04\",\n  \"notes\": \"AML screening passed\"\n}" }
+          }
+        },
+        {
+          "name": "Delete Compliance Record",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/compliance-records/{{complianceId}}" }
+        }
+      ]
+    },
+    {
+      "name": "6. CLAIMS MANAGER - Adjudications & Settlements",
+      "description": "Manager user story: approves/rejects claims, oversees settlements & payments",
+      "item": [
+        {
+          "name": "Create Adjudication (Approve/Reject)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.adjudicationId) pm.collectionVariables.set('adjudicationId', data.adjudicationId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/adjudications",
+            "body": { "mode": "raw", "raw": "{\n  \"claimId\": {{claimId}},\n  \"decision\": \"Approve\",\n  \"decisionDate\": \"2026-05-05\",\n  \"approverId\": {{userId}},\n  \"reason\": \"Assessment confirmed, fraud checks clear, coverage applies\"\n}" }
+          }
+        },
+        {
+          "name": "Get All Adjudications",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/adjudications" }
+        },
+        {
+          "name": "Get Adjudication by ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/adjudications/{{adjudicationId}}" }
+        },
+        {
+          "name": "Get Adjudications by Claim",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/adjudications/claim/{{claimId}}" }
+        },
+        {
+          "name": "Get Adjudications by Approver",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/adjudications/approver/{{userId}}" }
+        },
+        {
+          "name": "Get Adjudications by Decision",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/adjudications/decision/Approve" }
+        },
+        {
+          "name": "Update Adjudication",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/adjudications/{{adjudicationId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"claimId\": {{claimId}},\n  \"decision\": \"Partial\",\n  \"decisionDate\": \"2026-05-05\",\n  \"approverId\": {{userId}},\n  \"reason\": \"Approved at 80% based on policy deductible\"\n}" }
+          }
+        },
+        {
+          "name": "Delete Adjudication",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/adjudications/{{adjudicationId}}" }
+        },
+        {
+          "name": "Create Settlement",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.settlementId) pm.collectionVariables.set('settlementId', data.settlementId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/settlements",
+            "body": { "mode": "raw", "raw": "{\n  \"claimId\": {{claimId}},\n  \"approvedAmount\": 8000.00,\n  \"settlementDate\": \"2026-05-06\",\n  \"status\": \"INITIATED\"\n}" }
+          }
+        },
+        {
+          "name": "Get All Settlements",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/settlements" }
+        },
+        {
+          "name": "Get Settlement by ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/settlements/{{settlementId}}" }
+        },
+        {
+          "name": "Get Settlements by Claim",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/settlements/claim/{{claimId}}" }
+        },
+        {
+          "name": "Get Settlements by Status",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/settlements/status/INITIATED" }
+        },
+        {
+          "name": "Update Settlement",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/settlements/{{settlementId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"claimId\": {{claimId}},\n  \"approvedAmount\": 8000.00,\n  \"settlementDate\": \"2026-05-06\",\n  \"status\": \"COMPLETED\"\n}" }
+          }
+        },
+        {
+          "name": "Delete Settlement",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/settlements/{{settlementId}}" }
+        },
+        {
+          "name": "Create Payment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.paymentId) pm.collectionVariables.set('paymentId', data.paymentId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/payments",
+            "body": { "mode": "raw", "raw": "{\n  \"settlementId\": {{settlementId}},\n  \"amount\": 8000.00,\n  \"paymentMethod\": \"BANK_TRANSFER\",\n  \"paymentDate\": \"2026-05-07\",\n  \"status\": \"COMPLETED\"\n}" }
+          }
+        },
+        {
+          "name": "Get All Payments",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/payments" }
+        },
+        {
+          "name": "Get Payment by ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/payments/{{paymentId}}" }
+        },
+        {
+          "name": "Get Payments by Settlement",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/payments/settlement/{{settlementId}}" }
+        },
+        {
+          "name": "Get Payments by Status",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/payments/status/COMPLETED" }
+        },
+        {
+          "name": "Get Payments by Method",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/payments/method/BANK_TRANSFER" }
+        },
+        {
+          "name": "Update Payment",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/payments/{{paymentId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"settlementId\": {{settlementId}},\n  \"amount\": 8000.00,\n  \"paymentMethod\": \"BANK_TRANSFER\",\n  \"paymentDate\": \"2026-05-07\",\n  \"status\": \"COMPLETED\"\n}" }
+          }
+        },
+        {
+          "name": "Delete Payment",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/payments/{{paymentId}}" }
+        },
+        {
+          "name": "Create Recovery (Subrogation/Salvage)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.recoveryId) pm.collectionVariables.set('recoveryId', data.recoveryId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/recoveries",
+            "body": { "mode": "raw", "raw": "{\n  \"claimId\": {{claimId}},\n  \"recoveryType\": \"SUBROGATION\",\n  \"amountRecovered\": 3000.00,\n  \"recoveryDate\": \"2026-06-01\",\n  \"status\": \"COMPLETED\"\n}" }
+          }
+        },
+        {
+          "name": "Get All Recoveries",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/recoveries" }
+        },
+        {
+          "name": "Get Recovery by ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/recoveries/{{recoveryId}}" }
+        },
+        {
+          "name": "Get Recoveries by Claim",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/recoveries/claim/{{claimId}}" }
+        },
+        {
+          "name": "Get Recoveries by Type",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/recoveries/type/SUBROGATION" }
+        },
+        {
+          "name": "Get Recoveries by Status",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/recoveries/status/COMPLETED" }
+        },
+        {
+          "name": "Update Recovery",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/recoveries/{{recoveryId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"claimId\": {{claimId}},\n  \"recoveryType\": \"SUBROGATION\",\n  \"amountRecovered\": 3500.00,\n  \"recoveryDate\": \"2026-06-01\",\n  \"status\": \"COMPLETED\"\n}" }
+          }
+        },
+        {
+          "name": "Delete Recovery",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/recoveries/{{recoveryId}}" }
+        }
+      ]
+    },
+    {
+      "name": "7. ANALYTICS & REPORTS (Admin/Manager)",
+      "description": "Manager/Admin user story: dashboards, KPIs, reports, network summary",
+      "item": [
+        {
+          "name": "Get Network Summary (cross-service KPI)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/analytics/network/summary" }
+        },
+        {
+          "name": "Get KPI Summary",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/analytics/kpi/summary" }
+        },
+        {
+          "name": "Create Report",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/analytics/reports",
+            "body": { "mode": "raw", "raw": "{\n  \"scope\": \"PRODUCT\",\n  \"scopeValue\": \"AUTO\",\n  \"totalClaims\": 100,\n  \"approvedClaims\": 80,\n  \"rejectedClaims\": 10,\n  \"settledClaims\": 75,\n  \"totalAmountPaid\": 425000.00,\n  \"averageTAT\": 7.5,\n  \"totalFraudFlags\": 5\n}" }
+          }
+        },
+        {
+          "name": "Get All Reports",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/analytics/reports" }
+        },
+        {
+          "name": "Get Report by ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/analytics/reports/1" }
+        },
+        {
+          "name": "Get Reports by Scope",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/analytics/reports/scope/PRODUCT" }
+        },
+        {
+          "name": "Get Reports by Scope Value",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/analytics/reports/scope-value/AUTO" }
+        },
+        {
+          "name": "Get Reports by Status",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/analytics/reports/status/GENERATED" }
+        },
+        {
+          "name": "Update Report Status",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/analytics/reports/1/status?status=PUBLISHED"
+          }
+        },
+        {
+          "name": "Log Analytics Event",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/analytics/events",
+            "body": { "mode": "raw", "raw": "{\n  \"claimId\": {{claimId}},\n  \"eventType\": \"CLAIM_APPROVED\",\n  \"amount\": 8000.00,\n  \"date\": \"2026-05-05\",\n  \"status\": \"APPROVED\"\n}" }
+          }
+        },
+        {
+          "name": "Delete Report",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/analytics/reports/1" }
+        }
+      ]
+    },
+    {
+      "name": "8. NOTIFICATIONS (All roles)",
+      "description": "All users see notifications for events relevant to them",
+      "item": [
+        {
+          "name": "Send Notification",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.notificationId) pm.collectionVariables.set('notificationId', data.notificationId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/notifications",
+            "body": { "mode": "raw", "raw": "{\n  \"userId\": {{userId}},\n  \"message\": \"Your claim has been approved\",\n  \"category\": \"CLAIM\",\n  \"status\": \"UNREAD\"\n}" }
+          }
+        },
+        {
+          "name": "Get Notification by ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/notifications/{{notificationId}}" }
+        },
+        {
+          "name": "Get All Notifications by User",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/notifications/user/{{userId}}" }
+        },
+        {
+          "name": "Get Unread Notifications by User",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/notifications/user/{{userId}}/unread" }
+        },
+        {
+          "name": "Mark Notification as Read",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/notifications/{{notificationId}}/status?status=READ"
+          }
+        },
+        {
+          "name": "Mark Notification as Dismissed",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/notifications/{{notificationId}}/status?status=DISMISSED"
+          }
+        },
+        {
+          "name": "Delete Notification",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/notifications/{{notificationId}}" }
+        }
+      ]
+    },
+    {
+      "name": "9. Audit Logs (ADMIN only)",
+      "description": "The new gateway exposes audit logs at /api/audit/logs. Only ROLE_ADMIN can read them. Login as admin first.",
+      "item": [
+        {
+          "name": "[ADMIN] Get All Audit Logs",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/audit/logs?page=0&size=20" }
+        },
+        {
+          "name": "[ADMIN] Get Audit Logs by User",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/audit/logs/user/admin?page=0&size=20" }
+        },
+        {
+          "name": "[ADMIN] Get Audit Logs by Action",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/audit/logs/action/LOGIN_SUCCESS?page=0&size=20" }
+        },
+        {
+          "name": "[ADMIN] Get Audit Logs by Date Range",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/audit/logs/range?from=2026-01-01T00:00:00&to=2030-01-01T00:00:00&page=0&size=20" }
+        }
+      ]
+    },
+    {
+      "name": "10. Re-Login as a Different Role",
+      "description": "The new gateway intentionally has no /auth/refresh, /auth/logout, or /auth/change-password (24h JWT, client-side logout, change-password is a TODO). To test role-gated endpoints, log in as a different role here - each request auto-saves the new {{accessToken}} so subsequent /api/** calls use the new identity.",
+      "item": [
+        {
+          "name": "Login as MANAGER",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Login 200', () => pm.response.to.have.status(200));", "let data; try { data = pm.response.json(); } catch(e) { data = {}; }", "if (data.accessToken) {", "  pm.collectionVariables.set('accessToken', data.accessToken);", "  try { const c = JSON.parse(atob(data.accessToken.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))); if (c.userId) pm.collectionVariables.set('userId', String(c.userId)); } catch(e) {}", "  console.log('[ClaimSureX] Logged in as MANAGER, role:', data.role);", "}"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"manager\",\n  \"password\": \"Manager@123\"\n}" }
+          }
+        },
+        {
+          "name": "Login as AGENT",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Login 200', () => pm.response.to.have.status(200));", "let data; try { data = pm.response.json(); } catch(e) { data = {}; }", "if (data.accessToken) {", "  pm.collectionVariables.set('accessToken', data.accessToken);", "  try { const c = JSON.parse(atob(data.accessToken.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))); if (c.userId) pm.collectionVariables.set('userId', String(c.userId)); } catch(e) {}", "  console.log('[ClaimSureX] Logged in as AGENT, role:', data.role);", "}"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"agent\",\n  \"password\": \"Agent@123\"\n}" }
+          }
+        },
+        {
+          "name": "Login as ADJUSTER",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Login 200', () => pm.response.to.have.status(200));", "let data; try { data = pm.response.json(); } catch(e) { data = {}; }", "if (data.accessToken) {", "  pm.collectionVariables.set('accessToken', data.accessToken);", "  try { const c = JSON.parse(atob(data.accessToken.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))); if (c.userId) pm.collectionVariables.set('userId', String(c.userId)); } catch(e) {}", "  console.log('[ClaimSureX] Logged in as ADJUSTER, role:', data.role);", "}"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"adjuster\",\n  \"password\": \"Adjuster@123\"\n}" }
+          }
+        },
+        {
+          "name": "Login as INVESTIGATOR",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Login 200', () => pm.response.to.have.status(200));", "let data; try { data = pm.response.json(); } catch(e) { data = {}; }", "if (data.accessToken) {", "  pm.collectionVariables.set('accessToken', data.accessToken);", "  try { const c = JSON.parse(atob(data.accessToken.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))); if (c.userId) pm.collectionVariables.set('userId', String(c.userId)); } catch(e) {}", "  console.log('[ClaimSureX] Logged in as INVESTIGATOR, role:', data.role);", "}"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"investigator\",\n  \"password\": \"Invest@123\"\n}" }
+          }
+        },
+        {
+          "name": "Login as CUSTOMER",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Login 200', () => pm.response.to.have.status(200));", "let data; try { data = pm.response.json(); } catch(e) { data = {}; }", "if (data.accessToken) {", "  pm.collectionVariables.set('accessToken', data.accessToken);", "  try { const c = JSON.parse(atob(data.accessToken.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))); if (c.userId) pm.collectionVariables.set('userId', String(c.userId)); } catch(e) {}", "  console.log('[ClaimSureX] Logged in as CUSTOMER, role:', data.role);", "}"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"customer\",\n  \"password\": \"Customer@123\"\n}" }
+          }
+        },
+        {
+          "name": "Login back as ADMIN (default)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Login 200', () => pm.response.to.have.status(200));", "let data; try { data = pm.response.json(); } catch(e) { data = {}; }", "if (data.accessToken) {", "  pm.collectionVariables.set('accessToken', data.accessToken);", "  try { const c = JSON.parse(atob(data.accessToken.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))); if (c.userId) pm.collectionVariables.set('userId', String(c.userId)); } catch(e) {}", "  console.log('[ClaimSureX] Logged in as ADMIN, role:', data.role);", "}"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"Admin@123\"\n}" }
+          }
+        }
+      ]
+    }
+  ]
+}

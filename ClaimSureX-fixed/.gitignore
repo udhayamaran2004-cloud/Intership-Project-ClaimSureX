@@ -1,0 +1,50 @@
+# Frontend
+frontend/node_modules/
+frontend/build/
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+frontend/.cache/
+
+# Backend
+target/
+.classpath
+.project
+.settings/
+.idea/
+*.iml
+*.iws
+*.ipr
+*.class
+*.jar
+*.war
+*.ear
+*.log
+*.swp
+*.swo
+*~
+.DS_Store
+.vscode/
+*.zip
+
+# OS
+Thumbs.db
+.directory
+
+# IDE
+*.sublime-workspace
+*.sublime-project
+
+# Maven
+.m2/
+dependency-reduced-pom.xml
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.next
+release.properties
+
+
+# Local docx generation tooling
+.docx-tools/
+build-flow-doc.js
+

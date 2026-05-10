@@ -1,0 +1,67 @@
+{
+  "name": "claimsurex-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "@types/node": "^16.18.0",
+    "@types/react": "^16.14.60",
+    "@types/react-dom": "^16.9.19",
+    "@types/react-router-dom": "^5.3.3",
+    "axios": "^1.6.2",
+    "bootstrap": "^4.6.2",
+    "jquery": "^3.7.1",
+    "lucide-react": "^1.9.0",
+    "popper.js": "^1.16.1",
+    "react": "^16.14.0",
+    "react-dom": "^16.14.0",
+    "react-router-dom": "^5.3.4",
+    "react-scripts": "5.0.1",
+    "recharts": "^2.15.4",
+    "typescript": "^4.9.5",
+    "web-vitals": "^2.1.4"
+  },
+  "scripts": {
+    "start": "react-scripts start",
+    "build": "react-scripts build",
+    "test": "react-scripts test --watchAll=false --forceExit",
+    "test:coverage": "react-scripts test --coverage --watchAll=false --forceExit --coverageReporters=text --coverageReporters=lcov",
+    "eject": "react-scripts eject"
+  },
+  "jest": {
+    "collectCoverageFrom": [
+      "src/api/**/*.{ts,tsx}",
+      "src/pages/**/*.{ts,tsx}",
+      "src/config/**/*.{ts,tsx}",
+      "src/context/**/*.{ts,tsx}",
+      "src/components/**/*.{ts,tsx}",
+      "!src/**/*.d.ts",
+      "!src/index.tsx",
+      "!src/setupTests.ts"
+    ],
+    "coverageThreshold": {}
+  },
+  "eslintConfig": {
+    "extends": [
+      "react-app",
+      "react-app/jest"
+    ]
+  },
+  "browserslist": {
+    "production": [
+      ">0.2%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 1 chrome version",
+      "last 1 firefox version",
+      "last 1 safari version"
+    ]
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^5.17.0",
+    "@testing-library/react": "^12.1.5",
+    "@testing-library/user-event": "^13.5.0",
+    "http-proxy-middleware": "^3.0.5"
+  }
+}
