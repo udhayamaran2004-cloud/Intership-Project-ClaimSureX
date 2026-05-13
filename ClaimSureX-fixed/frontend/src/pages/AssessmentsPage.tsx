@@ -55,8 +55,12 @@ const AssessmentsPage: React.FC = () => {
     e.preventDefault();
     setError('');
     try {
-      if (editId !== null) { await updateAssessment(editId, form); setSuccessMsg('Assessment updated.'); }
-      else { await createAssessment(form); setSuccessMsg('Assessment created.'); }
+      const dataToSend = { ...form };
+      if (!dataToSend.notes || dataToSend.notes.trim() === '') {
+        delete dataToSend.notes;
+      }
+      if (editId !== null) { await updateAssessment(editId, dataToSend); setSuccessMsg('Assessment updated.'); }
+      else { await createAssessment(dataToSend); setSuccessMsg('Assessment created.'); }
       setShowModal(false);
       fetchData();
       setTimeout(() => setSuccessMsg(''), 3000);

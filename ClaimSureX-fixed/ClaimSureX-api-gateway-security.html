@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClaimSureX API Gateway - Security Architecture</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #eef2ff 0%, #f7f9ff 100%);
+            color: #1f2937;
+        }
+        .page {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 32px;
+        }
+        header {
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 32px 36px;
+            box-shadow: 0 20px 60px rgba(15, 23, 42, 0.08);
+            margin-bottom: 30px;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 2.8rem;
+            color: #0f172a;
+        }
+        header p {
+            margin-top: 12px;
+            color: #475569;
+            font-size: 1rem;
+            line-height: 1.8;
+        }
+        .security-flow {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+            gap: 16px;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        .flow-box {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+            text-align: center;
+            min-width: 220px;
+        }
+        .flow-box h3 {
+            margin: 0 0 12px;
+            font-size: 1.1rem;
+            color: #1e40af;
+        }
+        .flow-box p {
+            margin: 8px 0;
+            font-size: 0.95rem;
+            color: #475569;
+        }
+        .flow-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: #3b82f6;
+            font-weight: bold;
+        }
+        section {
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 28px;
+            box-shadow: 0 16px 42px rgba(15, 23, 42, 0.07);
+            margin-bottom: 24px;
+        }
+        section h2 {
+            margin-top: 0;
+            font-size: 1.8rem;
+            color: #0f172a;
+            border-bottom: 3px solid #3b82f6;
+            padding-bottom: 12px;
+        }
+        h3 {
+            margin: 24px 0 12px;
+            font-size: 1.2rem;
+            color: #1e40af;
+        }
+        .module-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(300px, 1fr));
+            gap: 24px;
+            margin-top: 20px;
+        }
+        .module-card {
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 18px;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+        .module-card:hover {
+            border-color: #3b82f6;
+            box-shadow: 0 8px 16px rgba(59, 130, 246, 0.12);
+        }
+        .module-card h4 {
+            margin: 0 0 10px;
+            font-size: 1.05rem;
+            color: #0f172a;
+            font-weight: 700;
+        }
+        .module-card p {
+            margin: 8px 0;
+            font-size: 0.95rem;
+            color: #475569;
+            line-height: 1.6;
+        }
+        .role-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin: 4px 4px 4px 0;
+        }
+        .step-list {
+            list-style: none;
+            padding: 0;
+            margin: 12px 0;
+        }
+        .step-list li {
+            padding: 12px;
+            margin: 8px 0;
+            background: #f8fafc;
+            border-left: 4px solid #3b82f6;
+            border-radius: 8px;
+            color: #334155;
+        }
+        .step-list li strong {
+            color: #0f172a;
+        }
+        .code-block {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 16px;
+            border-radius: 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            overflow-x: auto;
+            margin: 12px 0;
+        }
+        .highlight {
+            background: #fef08a;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        .security-layer {
+            margin-bottom: 20px;
+            padding: 18px;
+            background: linear-gradient(135deg, #eff6ff 0%, #f0f9ff 100%);
+            border-left: 5px solid #0284c7;
+            border-radius: 12px;
+        }
+        .security-layer h4 {
+            margin: 0 0 12px;
+            color: #0c4a6e;
+            font-size: 1.05rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+        }
+        th {
+            background: #e0f2fe;
+            color: #0c4a6e;
+            padding: 12px;
+            text-align: left;
+            font-weight: 700;
+            border-bottom: 2px solid #0284c7;
+        }
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #475569;
+        }
+        tr:hover {
+            background: #f8fafc;
+        }
+        .endpoint-box {
+            background: #f0fdf4;
+            border: 1px solid #86efac;
+            border-radius: 12px;
+            padding: 14px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            color: #166534;
+        }
+        .warning-box {
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 16px 0;
+            color: #92400e;
+        }
+        .success-box {
+            background: #d1fae5;
+            border-left: 4px solid #10b981;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 16px 0;
+            color: #065f46;
+        }
+        .footer-note {
+            padding: 20px;
+            background: linear-gradient(135deg, #e0f2fe 0%, #eff6ff 100%);
+            border-left: 4px solid #3b82f6;
+            border-radius: 16px;
+            color: #1e3a8a;
+            font-size: 0.98rem;
+            line-height: 1.7;
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+    <header>
+        <h1>ClaimSureX API Gateway - Security Architecture</h1>
+        <p>
+            This document details the complete security infrastructure embedded in the API Gateway.
+            It covers <span class="highlight">Authentication (JWT)</span>, 
+            <span class="highlight">Authorization (Role-Based Access Control)</span>, and 
+            <span class="highlight">Audit Logging</span> to ensure all API requests are secure and traceable.
+        </p>
+    </header>
+
+    <!-- Security Flow Diagram -->
+    <section>
+        <h2>Security Flow Overview</h2>
+        <div class="security-flow">
+            <div class="flow-box">
+                <h3>1. Client Request</h3>
+                <p>Frontend sends HTTP request with optional Bearer token</p>
+            </div>
+            <div class="flow-arrow">→</div>
+
+            <div class="flow-box">
+                <h3>2. JWT Extraction</h3>
+                <p>Security filter extracts token from Authorization header</p>
+            </div>
+            <div class="flow-arrow">→</div>
+
+            <div class="flow-box">
+                <h3>3. Token Validation</h3>
+                <p>Signature verified, expiration checked</p>
+            </div>
+            <div class="flow-arrow">→</div>
+
+            <div class="flow-box">
+                <h3>4. Authorization Check</h3>
+                <p>User role matched against path requirements</p>
+            </div>
+        </div>
+        
+        <div class="security-flow" style="margin-top: 16px;">
+            <div class="flow-box">
+                <h3>5. Audit Log</h3>
+                <p>Request action, user, status recorded async</p>
+            </div>
+            <div class="flow-arrow">→</div>
+
+            <div class="flow-box">
+                <h3>6. Route to Service</h3>
+                <p>Request forwarded to target microservice with user context</p>
+            </div>
+            <div class="flow-arrow">→</div>
+
+            <div class="flow-box">
+                <h3>7. Response</h3>
+                <p>Microservice response returned to client</p>
+            </div>
+            <div class="flow-arrow">→</div>
+
+            <div class="flow-box">
+                <h3>8. Complete</h3>
+                <p>Audit filter logs response status and metadata</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Module 1: Authentication (JWT) -->
+    <section>
+        <h2>Module 1: Authentication (JWT)</h2>
+        
+        <p>
+            The API Gateway provides a centralized identity module that handles user registration and login.
+            All users are authenticated via <span class="highlight">JJWT (JSON Web Tokens)</span> signed with HMAC-SHA256.
+        </p>
+
+        <h3>JWT Service: Token Generation & Validation</h3>
+        <div class="module-grid">
+            <div class="module-card">
+                <h4>📝 Token Generation</h4>
+                <p><strong>When:</strong> On successful login or registration</p>
+                <p><strong>Contains:</strong></p>
+                <ul style="margin: 8px 0; padding-left: 20px;">
+                    <li><code>sub</code> (subject) = username</li>
+                    <li><code>role</code> = user role (ROLE_ADMIN, etc.)</li>
+                    <li><code>userId</code> = database user ID</li>
+                    <li><code>iat</code> (issued at) = current time</li>
+                    <li><code>exp</code> (expiration) = iat + expiration duration</li>
+                </ul>
+                <p><strong>Signed with:</strong> HMAC-SHA256 secret key from config</p>
+            </div>
+
+            <div class="module-card">
+                <h4>✓ Token Validation</h4>
+                <p><strong>On every request:</strong> JwtSecurityContextRepository validates the bearer token</p>
+                <p><strong>Checks:</strong></p>
+                <ul style="margin: 8px 0; padding-left: 20px;">
+                    <li>Signature is valid (matches secret key)</li>
+                    <li>Token has not expired</li>
+                    <li>Required claims are present</li>
+                </ul>
+                <p><strong>Invalid?</strong> Request is rejected with 401 Unauthorized</p>
+            </div>
+        </div>
+
+        <h3>Auth Endpoints</h3>
+        <div class="endpoint-box">POST /api/auth/register</div>
+        <p>Registers a new user with username, email, password, and optional role.</p>
+        <ul class="step-list">
+            <li><strong>Validation:</strong> Checks for duplicate username/email</li>
+            <li><strong>Password:</strong> Encrypted with BCrypt (cost factor 12)</li>
+            <li><strong>Default Role:</strong> ROLE_CUSTOMER if not specified</li>
+            <li><strong>Response:</strong> Returns AuthResponseDTO with JWT token</li>
+            <li><strong>Audit:</strong> Logs REGISTER action with user role</li>
+            <li><strong>Notification:</strong> Emits user sync event to notification service</li>
+        </ul>
+
+        <div class="endpoint-box">POST /api/auth/login</div>
+        <p>Authenticates user using username/email and password.</p>
+        <ul class="step-list">
+            <li><strong>Identifier:</strong> Accepts either username OR email</li>
+            <li><strong>Password Match:</strong> Verified via BCrypt comparison</li>
+            <li><strong>Account Status:</strong> Must be enabled (not off-boarded)</li>
+            <li><strong>Success:</strong> Logs LOGIN_SUCCESS, returns token with 200</li>
+            <li><strong>Failure:</strong> Logs LOGIN_FAILED with reason (user not found, password mismatch, disabled)</li>
+            <li><strong>Notification:</strong> Alerts on disabled account login attempts</li>
+        </ul>
+
+        <h3>Configuration</h3>
+        <div class="code-block">
+application.security.jwt.secret-key=${JWT_SECRET}
+application.security.jwt.expiration=86400000  # 24 hours in milliseconds
+        </div>
+        <p><strong>Note:</strong> The secret key must be at least 256 bits when Base64 decoded (32+ random characters) to ensure HMAC-SHA256 security.</p>
+    </section>
+
+    <!-- Module 2: Authorization (RBAC) -->
+    <section>
+        <h2>Module 2: Authorization (Role-Based Access Control)</h2>
+        
+        <p>
+            After authentication, every request is checked against role-based path permissions.
+            The <span class="highlight">SecurityConfig</span> bean defines fine-grained endpoint access rules.
+        </p>
+
+        <h3>User Roles</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Role</th>
+                    <th>Description</th>
+                    <th>Key Permissions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>ROLE_ADMIN</strong></td>
+                    <td>System administrator with full platform access</td>
+                    <td>All endpoints, audit logs, user management</td>
+                </tr>
+                <tr>
+                    <td><strong>ROLE_MANAGER</strong></td>
+                    <td>Claims manager overseeing claim decisions</td>
+                    <td>Adjudications, settlements, analytics, fraud oversight</td>
+                </tr>
+                <tr>
+                    <td><strong>ROLE_AGENT</strong></td>
+                    <td>Insurance agent assisting with claims</td>
+                    <td>Policies, coverages, FNOL, analytics</td>
+                </tr>
+                <tr>
+                    <td><strong>ROLE_ADJUSTER</strong></td>
+                    <td>Claims adjuster investigating and assessing</td>
+                    <td>FNOL, assessments, adjudications, settlements, fraud checks</td>
+                </tr>
+                <tr>
+                    <td><strong>ROLE_INVESTIGATOR</strong></td>
+                    <td>Fraud investigator and compliance officer</td>
+                    <td>Fraud checks, compliance records, investigations, analytics</td>
+                </tr>
+                <tr>
+                    <td><strong>ROLE_CUSTOMER</strong></td>
+                    <td>End customer filing claims and checking status</td>
+                    <td>Policies, FNOL submission, notifications (read-only most resources)</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>Endpoint Authorization Matrix</h3>
+        
+        <div class="security-layer">
+            <h4>🔓 Public Endpoints (No Authentication)</h4>
+            <p>/api/auth/** – Login, register, validate token</p>
+            <p>/actuator/health, /actuator/info – Health checks</p>
+            <p>Swagger/OpenAPI docs – API documentation</p>
+        </div>
+
+        <div class="security-layer">
+            <h4>🛡️ Policies & Coverages</h4>
+            <p><strong>Allowed Roles:</strong> ADMIN, MANAGER, AGENT, CUSTOMER</p>
+            <p>/api/policies/** – View and manage policies</p>
+            <p>/api/coverages/** – View coverage details</p>
+        </div>
+
+        <div class="security-layer">
+            <h4>📋 FNOL (First Notice of Loss)</h4>
+            <p><strong>Allowed Roles:</strong> ADMIN, MANAGER, AGENT, ADJUSTER, INVESTIGATOR, CUSTOMER</p>
+            <p>/api/fnol/** – Claim filing, retrieval, document uploads</p>
+            <p><strong>Note:</strong> All front-office roles can participate in claim intake</p>
+        </div>
+
+        <div class="security-layer">
+            <h4>🔍 Assessments & Investigations</h4>
+            <p><strong>Allowed Roles:</strong> ADMIN, MANAGER, ADJUSTER, INVESTIGATOR</p>
+            <p>/api/assessments/** – Create and manage claim assessments</p>
+            <p>/api/investigations/** – Investigation records</p>
+            <p>/api/adjuster-tasks/** – Adjuster work queue</p>
+            <p>/api/claims/** – Complete claim view and summary</p>
+        </div>
+
+        <div class="security-layer">
+            <h4>✅ Adjudications (Claim Decisions)</h4>
+            <p><strong>Allowed Roles:</strong> ADMIN, MANAGER, ADJUSTER</p>
+            <p>/api/adjudications/** – Approve/deny claim decisions</p>
+            <p><strong>Note:</strong> High-stakes decisions restricted to management and adjusters</p>
+        </div>
+
+        <div class="security-layer">
+            <h4>💰 Settlements & Payments</h4>
+            <p><strong>Allowed Roles:</strong> ADMIN, MANAGER, ADJUSTER</p>
+            <p>/api/settlements/** – Settlement agreements</p>
+            <p>/api/payments/** – Payment processing</p>
+            <p>/api/recoveries/** – Recovery tracking</p>
+        </div>
+
+        <div class="security-layer">
+            <h4>🚨 Fraud & Compliance</h4>
+            <p><strong>Allowed Roles:</strong> ADMIN, MANAGER, INVESTIGATOR</p>
+            <p>/api/fraud-checks/** – Fraud detection results</p>
+            <p>/api/compliance-records/** – KYC/AML compliance</p>
+            <p>/api/fraud/** – Fraud summary and scoring</p>
+        </div>
+
+        <div class="security-layer">
+            <h4>📊 Analytics & Reports</h4>
+            <p><strong>Allowed Roles:</strong> ADMIN, MANAGER, AGENT, ADJUSTER, INVESTIGATOR</p>
+            <p>/api/analytics/** – KPIs, dashboards, reports</p>
+            <p><strong>Note:</strong> CUSTOMER role explicitly excluded from analytics</p>
+        </div>
+
+        <div class="security-layer">
+            <h4>🔔 Notifications</h4>
+            <p><strong>Allowed Roles:</strong> All authenticated users</p>
+            <p>/api/notifications/** – Alerts and system messages</p>
+        </div>
+
+        <div class="security-layer">
+            <h4>📋 Audit Logs</h4>
+            <p><strong>Allowed Roles:</strong> ADMIN only</p>
+            <p>/api/audit/** – Read and export audit trails</p>
+            <p><strong>Critical:</strong> Only system administrators can view audit logs</p>
+        </div>
+
+        <h3>How Authorization Works</h3>
+        <ol style="color: #475569; line-height: 1.8; padding-left: 20px;">
+            <li><strong>Extract Token:</strong> Client sends Bearer token in Authorization header</li>
+            <li><strong>Validate & Parse:</strong> JwtService validates signature and extracts claims</li>
+            <li><strong>Build Auth Object:</strong> Spring Security creates Authentication with username and authorities</li>
+            <li><strong>Match Path:</strong> SecurityConfig checks if user's roles are in the allowed list for that endpoint</li>
+            <li><strong>Grant or Deny:</strong> If role matches, request proceeds; otherwise returns 403 Forbidden</li>
+        </ol>
+    </section>
+
+    <!-- Module 3: Audit Logging -->
+    <section>
+        <h2>Module 3: Audit Logging</h2>
+        
+        <p>
+            Every API request is logged asynchronously to the <span class="highlight">audit_logs</span> table.
+            This provides a complete, immutable record of all user actions for compliance, investigations, and troubleshooting.
+        </p>
+
+        <h3>Audit Log Structure</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Field</th>
+                    <th>Type</th>
+                    <th>Example Value</th>
+                    <th>Purpose</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>id</code></td>
+                    <td>Long (PK)</td>
+                    <td>12345</td>
+                    <td>Unique audit log record ID</td>
+                </tr>
+                <tr>
+                    <td><code>username</code></td>
+                    <td>String</td>
+                    <td>john.doe@example.com</td>
+                    <td>User who performed the action</td>
+                </tr>
+                <tr>
+                    <td><code>userId</code></td>
+                    <td>Long (nullable)</td>
+                    <td>456</td>
+                    <td>Database user ID (null for anonymous)</td>
+                </tr>
+                <tr>
+                    <td><code>action</code></td>
+                    <td>String</td>
+                    <td>VIEW Claims, CREATE Assessment</td>
+                    <td>Human-readable action description</td>
+                </tr>
+                <tr>
+                    <td><code>resource</code></td>
+                    <td>String</td>
+                    <td>/api/claims/789</td>
+                    <td>API endpoint path accessed</td>
+                </tr>
+                <tr>
+                    <td><code>timestamp</code></td>
+                    <td>DateTime</td>
+                    <td>2026-05-13 14:32:15</td>
+                    <td>When the action occurred (UTC)</td>
+                </tr>
+                <tr>
+                    <td><code>metadata</code></td>
+                    <td>JSON String</td>
+                    <td>{"method":"GET","status":200,...}</td>
+                    <td>HTTP verb, response status, client IP, user agent</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>Audit Filter: Global Logging</h3>
+        <p>
+            The <span class="highlight">AuditFilter</span> is a Spring Cloud Gateway global filter that runs on every request
+            (except /actuator, /eureka, and /api/auth/* which have their own audit logging).
+        </p>
+        
+        <div class="module-grid">
+            <div class="module-card">
+                <h4>📍 Filter Execution</h4>
+                <ul style="margin: 8px 0; padding-left: 20px; font-size: 0.95rem;">
+                    <li><strong>Order:</strong> Runs after security filters (order = 1)</li>
+                    <li><strong>Timing:</strong> Logs after response is sent (doFinally hook)</li>
+                    <li><strong>Async:</strong> Fire-and-forget, never blocks response</li>
+                    <li><strong>Context:</strong> Extracts user from ReactiveSecurityContextHolder</li>
+                </ul>
+            </div>
+
+            <div class="module-card">
+                <h4>🏷️ Action Resolution</h4>
+                <p>Automatically derives human-readable action labels:</p>
+                <div style="margin: 8px 0; font-family: monospace; font-size: 0.85rem; background: #1e293b; color: #e2e8f0; padding: 10px; border-radius: 6px;">
+                    POST /api/risk-scores → "CREATE Risk Score"<br/>
+                    GET /api/kpis → "VIEW Claim KPIs"<br/>
+                    PATCH /api/assessments/5 → "UPDATE Assessment"<br/>
+                    DELETE /api/feeds/3 → "DELETE Feed"
+                </div>
+            </div>
+        </div>
+
+        <h3>Auth Service: Rich Audit Events</h3>
+        <p>
+            In addition to the global AuditFilter, the <span class="highlight">AuthService</span> logs detailed auth events
+            directly to provide richer context around login/registration actions.
+        </p>
+        
+        <div class="module-grid">
+            <div class="module-card">
+                <h4>✅ REGISTER Action</h4>
+                <p><strong>When:</strong> New user successfully creates account</p>
+                <p><strong>Metadata:</strong> {"role":"ROLE_CUSTOMER"}</p>
+                <p><strong>Purpose:</strong> Track new account provisioning and assigned role</p>
+            </div>
+
+            <div class="module-card">
+                <h4>✅ LOGIN_SUCCESS Action</h4>
+                <p><strong>When:</strong> User successfully authenticates</p>
+                <p><strong>Metadata:</strong> Empty (success is implicit)</p>
+                <p><strong>Purpose:</strong> Track successful authentication events</p>
+            </div>
+
+            <div class="module-card">
+                <h4>❌ LOGIN_FAILED Action</h4>
+                <p><strong>When:</strong> Login attempt fails</p>
+                <p><strong>Metadata Examples:</strong></p>
+                <ul style="margin: 8px 0; padding-left: 20px; font-size: 0.9rem;">
+                    <li>{"reason":"user not found"}</li>
+                    <li>{"reason":"password mismatch"}</li>
+                    <li>{"reason":"account disabled"}</li>
+                </ul>
+                <p><strong>Purpose:</strong> Security investigation, threat detection</p>
+            </div>
+
+            <div class="module-card">
+                <h4>🚨 DISABLED_ACCOUNT_LOGIN</h4>
+                <p><strong>When:</strong> Off-boarded user attempts login</p>
+                <p><strong>Action:</strong> Emits security notification to admins</p>
+                <p><strong>Purpose:</strong> Alert on suspicious disabled account activity</p>
+            </div>
+        </div>
+
+        <h3>Metadata Structure</h3>
+        <p>Each audit log includes standardized metadata as a JSON object:</p>
+        <div class="code-block">
+{
+  "method": "GET",
+  "status": 200,
+  "ip": "192.168.1.50",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)..."
+}
+        </div>
+        <p><strong>Fields:</strong></p>
+        <ul class="step-list">
+            <li><strong>method:</strong> HTTP verb (POST, GET, PUT, PATCH, DELETE)</li>
+            <li><strong>status:</strong> Response status code (200, 403, 404, 500, etc.)</li>
+            <li><strong>ip:</strong> Client IP from X-Forwarded-For or remote address</li>
+            <li><strong>userAgent:</strong> Client browser/app identification</li>
+        </ul>
+
+        <h3>Accessing Audit Logs</h3>
+        <div class="endpoint-box">GET /api/audit</div>
+        <p><strong>Authorization:</strong> ADMIN only</p>
+        <p><strong>Query Parameters:</strong></p>
+        <ul style="padding-left: 20px;">
+            <li><code>page</code> – Page number (0-indexed, default 0)</li>
+            <li><code>size</code> – Records per page (default 20)</li>
+            <li><code>sort</code> – Sort by field (e.g., timestamp,desc)</li>
+        </ul>
+        <p><strong>Response:</strong> Paginated AuditLog objects</p>
+
+        <div class="endpoint-box">GET /api/audit/user/{username}</div>
+        <p><strong>Authorization:</strong> ADMIN only</p>
+        <p><strong>Description:</strong> Filter audit logs by username</p>
+
+        <div class="endpoint-box">GET /api/audit/action/{action}</div>
+        <p><strong>Authorization:</strong> ADMIN only</p>
+        <p><strong>Description:</strong> Filter audit logs by action type (e.g., LOGIN_SUCCESS, CREATE Assessment)</p>
+
+        <div class="endpoint-box">GET /api/audit/range?from=2026-05-01T00:00:00&to=2026-05-31T23:59:59</div>
+        <p><strong>Authorization:</strong> ADMIN only</p>
+        <p><strong>Description:</strong> Filter audit logs by date range</p>
+
+        <div class="success-box">
+            <strong>✓ Async Safety:</strong> All audit logging is performed asynchronously via @Async annotation
+            and Spring's TaskExecutor. Failures to write audit logs do not impact client request processing.
+        </div>
+    </section>
+
+    <!-- Security Flow Components -->
+    <section>
+        <h2>Security Components & Integration</h2>
+
+        <h3>JwtSecurityContextRepository</h3>
+        <p>
+            Implements Spring Security's <code>ServerSecurityContextRepository</code> interface.
+            On every request, it extracts the JWT token from the Authorization header and calls JwtAuthManager
+            to validate and populate the Security Context.
+        </p>
+        <ul class="step-list">
+            <li><strong>Extracts:</strong> Bearer token from "Authorization: Bearer {token}" header</li>
+            <li><strong>Validates:</strong> Calls JwtAuthManager.authenticate() which uses JwtService</li>
+            <li><strong>Populates:</strong> Spring Security context with username and granted authorities</li>
+            <li><strong>Saves:</strong> Context is stored in ReactiveSecurityContextHolder for downstream use</li>
+        </ul>
+
+        <h3>JwtAuthManager</h3>
+        <p>
+            Implements <code>ReactiveAuthenticationManager</code> and performs the actual token validation.
+        </p>
+        <ul class="step-list">
+            <li><strong>Input:</strong> Receives an Authentication object with token as credentials</li>
+            <li><strong>Validate:</strong> Calls jwtService.isTokenValid(token)</li>
+            <li><strong>Extract:</strong> Extracts username and role from JWT claims</li>
+            <li><strong>Build:</strong> Creates UsernamePasswordAuthenticationToken with role as GrantedAuthority</li>
+            <li><strong>Output:</strong> Returns populated Authentication wrapped in Mono</li>
+        </ul>
+
+        <h3>AuthHeaderForwardFilter</h3>
+        <p>
+            Global filter that forwards the Authorization header (containing the JWT) to downstream microservices.
+            This allows services to validate the caller's identity.
+        </p>
+        <ul class="step-list">
+            <li><strong>When:</strong> After SecurityConfig allows the request through</li>
+            <li><strong>Action:</strong> Extracts bearer token and adds it to outbound request headers</li>
+            <li><strong>Destination:</strong> Microservices receive the same JWT in Authorization header</li>
+            <li><strong>Purpose:</strong> Enables end-to-end caller identity tracking</li>
+        </ul>
+
+        <h3>SecurityConfig Bean</h3>
+        <p>
+            Central Spring Security configuration for the gateway. Defines CORS, CSRF, and path-based authorization rules.
+        </p>
+        <ul class="step-list">
+            <li><strong>CORS:</strong> Allows requests from all origins (tighten in production)</li>
+            <li><strong>CSRF:</strong> Disabled (stateless JWT-based API)</li>
+            <li><strong>Form Login:</strong> Disabled (REST API, no HTML form login)</li>
+            <li><strong>HTTP Basic:</strong> Disabled (JWT bearer tokens only)</li>
+            <li><strong>Context Repository:</strong> Uses JwtSecurityContextRepository</li>
+        </ul>
+    </section>
+
+    <!-- Login & Token Validation Code Flow -->
+    <section>
+        <h2>Login & Token Validation: Step-by-Step Code Breakdown</h2>
+        
+        <p>
+            This section walks through the actual Java code in the API Gateway to show exactly how login works,
+            how tokens are generated and validated, and what happens on every subsequent request.
+        </p>
+
+        <h3>Step 1: Client Sends Login Request</h3>
+        <div class="endpoint-box">POST /api/auth/login</div>
+        <div class="code-block">
+{
+  "username": "john.adjuster@claimsurex.com",
+  "password": "SecurePassword123!"
+}
+        </div>
+
+        <h3>Step 2: AuthController Receives Request</h3>
+        <p><strong>File:</strong> AuthController.java</p>
+        <div class="code-block">
+@RestController
+@RequestMapping("/api/auth")
+@RequiredArgsConstructor
+public class AuthController {
+
+    private final AuthService authService;
+
+    @PostMapping("/login")
+    public Mono&lt;ResponseEntity&lt;AuthResponseDTO&gt;&gt; login(@Valid @RequestBody LoginRequestDTO request) {
+        // Wrap blocking JPA call in boundedElastic thread pool
+        // so it doesn't block the Netty event loop
+        return Mono.fromCallable(() -&gt; authService.login(request))
+                .subscribeOn(Schedulers.boundedElastic())
+                .map(ResponseEntity::ok);
+    }
+}
+        </div>
+        <p><strong>What happens:</strong></p>
+        <ul class="step-list">
+            <li><strong>@PostMapping("/login"):</strong> Handles POST requests to /api/auth/login</li>
+            <li><strong>@Valid @RequestBody:</strong> Validates LoginRequestDTO (checks non-null, format)</li>
+            <li><strong>Mono.fromCallable():</strong> Wraps blocking JPA database call</li>
+            <li><strong>.subscribeOn(Schedulers.boundedElastic()):</strong> Runs on separate thread pool so HTTP event loop isn't blocked</li>
+            <li><strong>authService.login():</strong> Delegates to AuthService (does the real work)</li>
+        </ul>
+
+        <h3>Step 3: AuthService.login() - Database & Password Check</h3>
+        <p><strong>File:</strong> AuthService.java (partial code)</p>
+        <div class="code-block">
+@Service
+@RequiredArgsConstructor
+public class AuthService {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;  // BCrypt
+    private final JwtService jwtService;
+    private final AuditService auditService;
+
+    @Transactional(readOnly = true)
+    public AuthResponseDTO login(LoginRequestDTO request) {
+
+        // STEP 1: Find user by username OR email
+        String identifier = request.getUsername();  // Could be username or email
+        User user = userRepository.findByUsernameOrEmail(identifier, identifier)
+                .orElseThrow(() -&gt; {
+                    // If user not found, log failed attempt
+                    auditService.log(identifier, null, "LOGIN_FAILED", 
+                        "/api/auth/login", 
+                        "{\"reason\":\"user not found\"}");
+                    return new BadCredentialsException("Invalid username or password");
+                });
+
+        // STEP 2: Check if account is enabled
+        if (!user.isEnabled()) {
+            auditService.log(user.getUsername(), user.getId(), "LOGIN_FAILED", 
+                "/api/auth/login", 
+                "{\"reason\":\"account disabled\"}");
+            // Alert admins about disabled account login attempt
+            notificationEmitter.emitDisabledAccountLogin(user.getUsername());
+            throw new BadCredentialsException("Account is disabled");
+        }
+
+        // STEP 3: Verify password with BCrypt
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            auditService.log(user.getUsername(), user.getId(), "LOGIN_FAILED", 
+                "/api/auth/login", 
+                "{\"reason\":\"wrong password\"}");
+            throw new BadCredentialsException("Invalid username or password");
+        }
+
+        // STEP 4: SUCCESS - Log successful login
+        log.info("User '{}' authenticated successfully", user.getUsername());
+        auditService.log(user.getUsername(), user.getId(), "LOGIN_SUCCESS", 
+            "/api/auth/login", null);
+
+        // STEP 5: Sync user to notification service
+        notificationEmitter.emitUserSync(user.getId(), user.getName(), 
+            user.getEmail(), user.getRole());
+
+        // STEP 6: GENERATE JWT TOKEN
+        String token = jwtService.generateToken(
+            user.getUsername(),         // subject claim
+            user.getRole().name(),      // role claim
+            user.getId()                // userId claim
+        );
+
+        // STEP 7: Build and return response
+        return buildResponse(user, token);
+    }
+
+    private AuthResponseDTO buildResponse(User user, String token) {
+        return AuthResponseDTO.builder()
+                .accessToken(token)
+                .tokenType("Bearer")
+                .expiresIn(jwtService.getExpiration() / 1000)  // in seconds
+                .username(user.getUsername())
+                .name(user.getName())
+                .role(user.getRole().name())
+                .phone(user.getPhone())
+                .build();
+    }
+}
+        </div>
+
+        <p><strong>Key Points:</strong></p>
+        <ul class="step-list">
+            <li><strong>findByUsernameOrEmail():</strong> Database query using JPA custom method</li>
+            <li><strong>passwordEncoder.matches():</strong> BCrypt comparison (not plain string ==)</li>
+            <li><strong>audit logging:</strong> Every login attempt is logged for security tracking</li>
+            <li><strong>@Transactional(readOnly=true):</strong> Optimized for read-only queries (user lookup)</li>
+        </ul>
+
+        <h3>Step 4: JwtService.generateToken() - Create JWT Token</h3>
+        <p><strong>File:</strong> JwtService.java (token generation)</p>
+        <div class="code-block">
+@Service
+public class JwtService {
+
+    @Value("${application.security.jwt.secret-key}")
+    private String secretKey;
+
+    @Value("${application.security.jwt.expiration}")
+    private long expiration;  // 86400000 ms = 24 hours
+
+    public String generateToken(String username, String role, Long userId) {
+        // STEP 1: Create "now" and "expiry" timestamps
+        Date now    = new Date();
+        Date expiry = new Date(now.getTime() + expiration);
+
+        // STEP 2: Build JWT
+        return Jwts.builder()
+                .subject(username)              // "sub" claim = username
+                .claim("role", role)            // Custom claim: ROLE_ADJUSTER
+                .claim("userId", userId)        // Custom claim: 456
+                .issuedAt(now)                  // "iat" claim = current time
+                .expiration(expiry)             // "exp" claim = now + 24hrs
+                .signWith(getSigningKey())      // Sign with HMAC-SHA256 secret
+                .compact();                     // Compress to JWT string
+    }
+
+    private SecretKey getSigningKey() {
+        // Decode secret from Base64 string
+        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
+        // Create HMAC-SHA256 signing key
+        return Keys.hmacShaKeyFor(keyBytes);
+    }
+}
+        </div>
+
+        <p><strong>What the generated JWT looks like:</strong></p>
+        <div class="code-block">
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.
+eyJzdWIiOiJqb2huLmFkanVzdGVyQGNsYWltc3VyZXguY29tIiwicm9sZSI6IlJPTEVfQURKVVNURVIiLCJ1c2VySWQiOjQ1NiwiaWF0IjoxNzE1NjE4MDAwLCJleHAiOjE3MTU3MDQwMDB9.
+K7Z9mK3L5pQ2X1nV8rT6sH9jW4aB5cD8eF1gH6iJ7jK
+        </div>
+
+        <p><strong>Token Structure (3 parts separated by dots):</strong></p>
+        <ul class="step-list">
+            <li><strong>Header:</strong> {"alg":"HS256","typ":"JWT"} – Algorithm and type</li>
+            <li><strong>Payload:</strong> {"sub":"john.adjuster@...", "role":"ROLE_ADJUSTER", "userId":456, "iat":1715618000, "exp":1715704000}</li>
+            <li><strong>Signature:</strong> Cryptographic signature created with HMAC-SHA256 + secret key</li>
+        </ul>
+
+        <h3>Step 5: Response Sent to Client</h3>
+        <div class="code-block">
+HTTP 200 OK
+{
+  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "tokenType": "Bearer",
+  "expiresIn": 86400,
+  "username": "john.adjuster@claimsurex.com",
+  "name": "John Adjuster",
+  "role": "ROLE_ADJUSTER",
+  "phone": "+1234567890"
+}
+        </div>
+
+        <p><strong>Client stores this token and uses it on all future requests:</strong></p>
+        <div class="code-block">
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        </div>
+
+        <h3>Step 6: Subsequent Requests - Token Validation</h3>
+        <p>
+            When the client makes a request to a protected endpoint (e.g., POST /api/assessments),
+            the API Gateway intercepts the request and validates the token.
+        </p>
+
+        <h3>Step 7: JwtSecurityContextRepository.load() - Extract Token</h3>
+        <p><strong>File:</strong> JwtSecurityContextRepository.java</p>
+        <div class="code-block">
+@Component
+@RequiredArgsConstructor
+public class JwtSecurityContextRepository 
+        implements ServerSecurityContextRepository {
+
+    private static final String BEARER_PREFIX = "Bearer ";
+    private final JwtAuthManager jwtAuthManager;
+
+    @Override
+    public Mono&lt;SecurityContext&gt; load(ServerWebExchange exchange) {
+        // STEP 1: Get Authorization header
+        String authHeader = exchange.getRequest()
+            .getHeaders()
+            .getFirst(HttpHeaders.AUTHORIZATION);
+
+        // STEP 2: Check if header exists and starts with "Bearer "
+        if (authHeader == null || !authHeader.startsWith(BEARER_PREFIX)) {
+            return Mono.empty();  // No token found
+        }
+
+        // STEP 3: Extract token (remove "Bearer " prefix)
+        String token = authHeader.substring(BEARER_PREFIX.length());
+        // token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+
+        // STEP 4: Authenticate the token
+        return jwtAuthManager
+                .authenticate(new UsernamePasswordAuthenticationToken(token, token))
+                .map(SecurityContextImpl::new);
+    }
+
+    @Override
+    public Mono&lt;Void&gt; save(ServerWebExchange exchange, SecurityContext context) {
+        return Mono.empty();  // Stateless - nothing to save
+    }
+}
+        </div>
+
+        <p><strong>What happens:</strong></p>
+        <ul class="step-list">
+            <li><strong>getFirst(AUTHORIZATION):</strong> Reads Authorization header</li>
+            <li><strong>startsWith(BEARER_PREFIX):</strong> Ensures it's "Bearer {token}" format</li>
+            <li><strong>substring(7):</strong> Extracts just the token part (removes "Bearer ")</li>
+            <li><strong>jwtAuthManager.authenticate():</strong> Validates the token (next step)</li>
+            <li><strong>SecurityContextImpl::new:</strong> Wraps Authentication in SecurityContext</li>
+        </ul>
+
+        <h3>Step 8: JwtAuthManager.authenticate() - Validate Token Signature & Expiration</h3>
+        <p><strong>File:</strong> JwtAuthManager.java</p>
+        <div class="code-block">
+@Component
+@RequiredArgsConstructor
+public class JwtAuthManager implements ReactiveAuthenticationManager {
+
+    private final JwtService jwtService;
+
+    @Override
+    public Mono&lt;Authentication&gt; authenticate(Authentication authentication) {
+        // STEP 1: Get token from authentication object
+        String token = authentication.getCredentials().toString();
+
+        // STEP 2: Validate token (signature check + expiration check)
+        if (!jwtService.isTokenValid(token)) {
+            return Mono.empty();  // Token invalid or expired
+        }
+
+        // STEP 3: Extract username from token claims
+        String username = jwtService.extractUsername(token);
+        // username = "john.adjuster@claimsurex.com"
+
+        // STEP 4: Extract role from token claims
+        String role = jwtService.extractRole(token);
+        // role = "ROLE_ADJUSTER"
+
+        // STEP 5: Create authenticated Authentication object
+        UsernamePasswordAuthenticationToken auth = 
+            new UsernamePasswordAuthenticationToken(
+                username,                              // principal
+                null,                                  // credentials (null, already validated)
+                List.of(new SimpleGrantedAuthority(role))  // authorities
+            );
+
+        // STEP 6: Return wrapped in Mono (reactive)
+        return Mono.just(auth);
+    }
+}
+        </div>
+
+        <p><strong>Key Points:</strong></p>
+        <ul class="step-list">
+            <li><strong>isTokenValid():</strong> Calls JwtService to verify signature and expiration</li>
+            <li><strong>extractUsername():</strong> Decodes JWT payload and gets "sub" claim</li>
+            <li><strong>extractRole():</strong> Decodes JWT payload and gets "role" claim</li>
+            <li><strong>SimpleGrantedAuthority:</strong> Wraps role as Spring Security authority</li>
+            <li><strong>If token invalid:</strong> Returns Mono.empty() → 401 Unauthorized</li>
+        </ul>
+
+        <h3>Step 9: JwtService - Token Validation Details</h3>
+        <p><strong>File:</strong> JwtService.java (validation methods)</p>
+        <div class="code-block">
+public class JwtService {
+
+    public boolean isTokenValid(String token) {
+        try {
+            // STEP 1: Parse and verify signature
+            parseClaims(token);
+            
+            // STEP 2: Check expiration
+            if (isTokenExpired(token)) {
+                log.warn("Token has expired");
+                return false;
+            }
+            
+            return true;
+        } catch (JwtException | IllegalArgumentException ex) {
+            // Signature mismatch, malformed token, etc.
+            log.warn("Invalid JWT: {}", ex.getMessage());
+            return false;
+        }
+    }
+
+    public String extractUsername(String token) {
+        return parseClaims(token).getSubject();  // Returns "sub" claim
+    }
+
+    public String extractRole(String token) {
+        return parseClaims(token).get("role", String.class);  // Returns "role" claim
+    }
+
+    private boolean isTokenExpired(String token) {
+        return parseClaims(token)
+            .getExpiration()
+            .before(new Date());  // true if exp < now
+    }
+
+    private Claims parseClaims(String token) {
+        return Jwts.parser()
+                .verifyWith(getSigningKey())      // Verify signature with secret
+                .build()
+                .parseSignedClaims(token)         // Parse and validate
+                .getPayload();                    // Extract claims
+    }
+
+    private SecretKey getSigningKey() {
+        // Decode Base64 secret and create HMAC-SHA256 key
+        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
+        return Keys.hmacShaKeyFor(keyBytes);
+    }
+}
+        </div>
+
+        <p><strong>Validation Process:</strong></p>
+        <ol style="color: #475569; line-height: 1.8; padding-left: 20px;">
+            <li><strong>getSigningKey():</strong> Decode secret from Base64</li>
+            <li><strong>Jwts.parser().verifyWith(secret):</strong> Cryptographically verify signature</li>
+            <li><strong>parseSignedClaims(token):</strong> Decode and validate JWT</li>
+            <li><strong>getPayload():</strong> Extract claims if valid</li>
+            <li><strong>getExpiration().before(now):</strong> Check if expired</li>
+            <li><strong>If any step fails:</strong> throw JwtException</li>
+        </ol>
+
+        <h3>Step 10: SecurityConfig - Path Authorization</h3>
+        <p><strong>File:</strong> SecurityConfig.java (authorization rules)</p>
+        <div class="code-block">
+@Bean
+public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
+    return http
+            .cors(cors -&gt; cors.configurationSource(corsConfigurationSource()))
+            .csrf(ServerHttpSecurity.CsrfSpec::disable)
+            .formLogin(ServerHttpSecurity.FormLoginSpec::disable)
+            .httpBasic(ServerHttpSecurity.HttpBasicSpec::disable)
+            .securityContextRepository(jwtSecurityContextRepository)
+            .authorizeExchange(auth -&gt; auth
+                // PUBLIC (no auth required)
+                .pathMatchers("/api/auth/**").permitAll()
+                .pathMatchers("/actuator/health").permitAll()
+
+                // POLICIES (ADMIN, MANAGER, AGENT, CUSTOMER)
+                .pathMatchers("/api/policies/**").hasAnyAuthority(
+                    "ROLE_ADMIN", "ROLE_MANAGER", "ROLE_AGENT", "ROLE_CUSTOMER")
+
+                // ASSESSMENTS (ADMIN, MANAGER, ADJUSTER, INVESTIGATOR)
+                .pathMatchers("/api/assessments/**").hasAnyAuthority(
+                    "ROLE_ADMIN", "ROLE_MANAGER", "ROLE_ADJUSTER", "ROLE_INVESTIGATOR")
+
+                // AUDIT LOGS (ADMIN ONLY)
+                .pathMatchers("/api/audit/**").hasAuthority("ROLE_ADMIN")
+
+                // All other paths require authentication
+                .anyExchange().authenticated()
+            )
+            .build();
+}
+        </div>
+
+        <p><strong>Authorization Check:</strong></p>
+        <ul class="step-list">
+            <li><strong>hasAnyAuthority():</strong> Check if user's role is in the list</li>
+            <li><strong>Authentication.getAuthorities():</strong> Returns list with SimpleGrantedAuthority(role)</li>
+            <li><strong>Match:</strong> If ROLE_ADJUSTER is in ["ROLE_ADMIN", "ROLE_MANAGER", "ROLE_ADJUSTER"] → ALLOW</li>
+            <li><strong>No match:</strong> Returns 403 Forbidden</li>
+        </ul>
+
+        <h3>Complete Login + Token Validation Timeline</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Component</th>
+                    <th>Action</th>
+                    <th>Result</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>1</td>
+                    <td>AuthController</td>
+                    <td>Receive POST /api/auth/login with credentials</td>
+                    <td>Route to AuthService.login()</td>
+                </tr>
+                <tr>
+                    <td>2</td>
+                    <td>AuthService</td>
+                    <td>Query UserRepository.findByUsernameOrEmail()</td>
+                    <td>User found or 401 (user not found)</td>
+                </tr>
+                <tr>
+                    <td>3</td>
+                    <td>AuthService</td>
+                    <td>Check user.isEnabled()</td>
+                    <td>Enabled or 401 (account disabled)</td>
+                </tr>
+                <tr>
+                    <td>4</td>
+                    <td>AuthService</td>
+                    <td>BCrypt: passwordEncoder.matches(raw, hashed)</td>
+                    <td>Match or 401 (wrong password)</td>
+                </tr>
+                <tr>
+                    <td>5</td>
+                    <td>AuditService</td>
+                    <td>Log LOGIN_SUCCESS async</td>
+                    <td>Audit log recorded (non-blocking)</td>
+                </tr>
+                <tr>
+                    <td>6</td>
+                    <td>JwtService</td>
+                    <td>generateToken(username, role, userId)</td>
+                    <td>JWT string signed with HMAC-SHA256</td>
+                </tr>
+                <tr>
+                    <td>7</td>
+                    <td>AuthController</td>
+                    <td>Return AuthResponseDTO with token</td>
+                    <td>200 OK with JWT in accessToken field</td>
+                </tr>
+                <tr>
+                    <td colspan="4" style="background: #e0f2fe; font-weight: bold;">—— CLIENT STORES TOKEN AND USES IT ON FUTURE REQUESTS ——</td>
+                </tr>
+                <tr>
+                    <td>8</td>
+                    <td>Client</td>
+                    <td>POST /api/assessments with Authorization: Bearer {token}</td>
+                    <td>Request arrives at API Gateway</td>
+                </tr>
+                <tr>
+                    <td>9</td>
+                    <td>JwtSecurityContextRepository</td>
+                    <td>Extract token from Authorization header</td>
+                    <td>Token string extracted</td>
+                </tr>
+                <tr>
+                    <td>10</td>
+                    <td>JwtAuthManager</td>
+                    <td>Call jwtService.isTokenValid(token)</td>
+                    <td>true or false</td>
+                </tr>
+                <tr>
+                    <td>11</td>
+                    <td>JwtService</td>
+                    <td>parseClaims() with verifyWith(secretKey)</td>
+                    <td>Signature verified or JwtException</td>
+                </tr>
+                <tr>
+                    <td>12</td>
+                    <td>JwtService</td>
+                    <td>isTokenExpired() - compare exp claim to now</td>
+                    <td>Not expired or return false</td>
+                </tr>
+                <tr>
+                    <td>13</td>
+                    <td>JwtAuthManager</td>
+                    <td>Extract username, role, create Auth object</td>
+                    <td>Authentication with authorities</td>
+                </tr>
+                <tr>
+                    <td>14</td>
+                    <td>SecurityConfig</td>
+                    <td>Check: ROLE_ADJUSTER in hasAnyAuthority(...)?</td>
+                    <td>true → ALLOW, false → 403 Forbidden</td>
+                </tr>
+                <tr>
+                    <td>15</td>
+                    <td>AuditFilter</td>
+                    <td>Log action (async)</td>
+                    <td>Audit record created</td>
+                </tr>
+                <tr>
+                    <td>16</td>
+                    <td>API Gateway</td>
+                    <td>Route to Assessment Service</td>
+                    <td>Request processed by microservice</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="success-box">
+            <strong>✓ Summary:</strong><br/>
+            <br/>
+            1. <strong>Login:</strong> User submits username + password → AuthService validates → JwtService generates signed JWT token<br/>
+            <br/>
+            2. <strong>Storage:</strong> Client stores token (typically in localStorage or sessionStorage)<br/>
+            <br/>
+            3. <strong>Subsequent Requests:</strong> Client sends token in Authorization header on every API call<br/>
+            <br/>
+            4. <strong>Validation:</strong> JwtSecurityContextRepository extracts token → JwtAuthManager validates signature + expiration → SecurityConfig checks role authorization<br/>
+            <br/>
+            5. <strong>Request Processing:</strong> If all checks pass, request is routed to microservice. If any check fails, return 401/403.<br/>
+            <br/>
+            6. <strong>Audit:</strong> Every action is logged async for compliance and security tracking.
+        </div>
+    </section>
+
+    <!-- Request Flow Walkthrough -->
+    <section>
+        <h2>Complete Request Flow Walkthrough</h2>
+
+        <h3>Scenario: Adjuster Creates an Assessment</h3>
+        
+        <div class="module-grid">
+            <div style="grid-column: 1 / -1;">
+                <div class="step-list">
+                    <li>
+                        <strong>Step 1: Client sends request</strong><br/>
+                        POST /api/assessments with Authorization: Bearer {jwt_token}
+                    </li>
+                    <li>
+                        <strong>Step 2: API Gateway receives request</strong><br/>
+                        Spring Cloud Gateway intercepts the incoming HTTP request
+                    </li>
+                    <li>
+                        <strong>Step 3: AuthHeaderForwardFilter runs (order = 0)</strong><br/>
+                        Extracts bearer token for forwarding to microservices later
+                    </li>
+                    <li>
+                        <strong>Step 4: JwtSecurityContextRepository validates token</strong><br/>
+                        Calls JwtAuthManager.authenticate(token) → JwtService validates signature and expiration
+                    </li>
+                    <li>
+                        <strong>Step 5: Security context is populated</strong><br/>
+                        If valid: Authentication object created with username="john.adjuster" and role="ROLE_ADJUSTER"<br/>
+                        If invalid: Returns 401 Unauthorized, flow stops
+                    </li>
+                    <li>
+                        <strong>Step 6: SecurityConfig checks path authorization</strong><br/>
+                        Checks if ROLE_ADJUSTER is allowed for POST /api/assessments<br/>
+                        Yes → request proceeds. No → returns 403 Forbidden
+                    </li>
+                    <li>
+                        <strong>Step 7: AuditFilter runs (order = 1)</strong><br/>
+                        Extracts username and other request metadata, stores for async logging
+                    </li>
+                    <li>
+                        <strong>Step 8: Request routed to Assessment Service</strong><br/>
+                        API Gateway discovers Assessment Service via Eureka<br/>
+                        Forwards request WITH Authorization header (AuthHeaderForwardFilter did this in step 3)
+                    </li>
+                    <li>
+                        <strong>Step 9: Assessment Service processes request</strong><br/>
+                        Creates assessment in database, returns 201 Created with assessment JSON
+                    </li>
+                    <li>
+                        <strong>Step 10: Response sent back through gateway</strong><br/>
+                        Response flows back through the filter chain
+                    </li>
+                    <li>
+                        <strong>Step 11: AuditFilter logs the action (doFinally hook)</strong><br/>
+                        Async call to auditService.log():<br/>
+                        username="john.adjuster", action="CREATE Assessment", resource="/api/assessments",<br/>
+                        status=201, metadata={"method":"POST","ip":"192.168.1.50",...}
+                    </li>
+                    <li>
+                        <strong>Step 12: Client receives response</strong><br/>
+                        201 Created with assessment details
+                    </li>
+                    <li>
+                        <strong>Step 13: Audit log is persisted (async, doesn't block client)</strong><br/>
+                        Record appears in audit_logs table a few milliseconds later
+                    </li>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Security Best Practices -->
+    <section>
+        <h2>Security Best Practices & Configuration</h2>
+
+        <h3>JWT Secret Management</h3>
+        <div class="warning-box">
+            <strong>⚠️ Critical:</strong> The JWT secret key must be:<br/>
+            • At least 256 bits (32+ random characters)<br/>
+            • Stored securely in environment variables, not in code<br/>
+            • Rotated periodically (e.g., annually)<br/>
+            • Never committed to version control
+        </div>
+
+        <h3>Token Expiration</h3>
+        <p>
+            <strong>Recommended Duration:</strong> 24 hours (86400000 milliseconds)
+        </p>
+        <ul class="step-list">
+            <li><strong>Short-lived tokens:</strong> 15 min – Low security but requires frequent re-auth</li>
+            <li><strong>Medium duration:</strong> 4-8 hours – Balance between security and UX</li>
+            <li><strong>Long duration:</strong> 24 hours – Common for internal systems (current configuration)</li>
+            <li><strong>Refresh tokens:</strong> Consider implementing for sensitive environments</li>
+        </ul>
+
+        <h3>Password Security</h3>
+        <div class="success-box">
+            <strong>✓ BCrypt Hashing:</strong> All passwords are encrypted with BCrypt (cost factor 12).
+            This is a one-way hash that is computationally expensive to reverse.
+        </div>
+
+        <h3>CORS Configuration</h3>
+        <div class="warning-box">
+            <strong>⚠️ Production Warning:</strong> Currently configured to allow all origins ("*").
+            In production, tighten this to specific frontend domains:<br/>
+            <code>setAllowedOriginPatterns(List.of("https://app.claimsurex.com", "https://admin.claimsurex.com"))</code>
+        </div>
+
+        <h3>Audit Log Retention</h3>
+        <p>
+            Audit logs should be retained for compliance purposes. Consider:
+        </p>
+        <ul class="step-list">
+            <li><strong>3 years:</strong> Standard for most compliance frameworks</li>
+            <li><strong>7 years:</strong> Insurance industry best practice</li>
+            <li><strong>Archive old logs:</strong> Move logs older than 1 year to cold storage</li>
+            <li><strong>Immutable storage:</strong> Once written, logs should not be modifiable</li>
+        </ul>
+
+        <h3>Monitoring & Alerts</h3>
+        <p>
+            Set up alerts for suspicious patterns:
+        </p>
+        <ul class="step-list">
+            <li><strong>Multiple LOGIN_FAILED events:</strong> Possible brute-force attack</li>
+            <li><strong>403 Forbidden spikes:</strong> Possible unauthorized access attempts</li>
+            <li><strong>DISABLED_ACCOUNT_LOGIN:</strong> Off-boarded user attempting access</li>
+            <li><strong>Unusual action sequences:</strong> User performing unexpected operations</li>
+            <li><strong>Off-hours access:</strong> Critical operations outside business hours</li>
+        </ul>
+    </section>
+
+    <!-- Architecture Diagram Text -->
+    <section>
+        <h2>API Gateway Security Architecture Summary</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Component</th>
+                    <th>Technology</th>
+                    <th>Responsibility</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>JwtService</strong></td>
+                    <td>JJWT (io.jsonwebtoken)</td>
+                    <td>Generate, validate, parse JWT tokens with HMAC-SHA256</td>
+                </tr>
+                <tr>
+                    <td><strong>AuthService</strong></td>
+                    <td>Spring Data JPA</td>
+                    <td>User registration, login, password encryption (BCrypt)</td>
+                </tr>
+                <tr>
+                    <td><strong>JwtAuthManager</strong></td>
+                    <td>Spring Security (Reactive)</td>
+                    <td>Validate token and create Spring Security Authentication object</td>
+                </tr>
+                <tr>
+                    <td><strong>JwtSecurityContextRepository</strong></td>
+                    <td>Spring Security WebFlux</td>
+                    <td>Extract token and populate reactive security context</td>
+                </tr>
+                <tr>
+                    <td><strong>SecurityConfig</strong></td>
+                    <td>Spring Security WebFlux</td>
+                    <td>Define CORS, CSRF, and path-based authorization rules</td>
+                </tr>
+                <tr>
+                    <td><strong>AuditFilter</strong></td>
+                    <td>Spring Cloud Gateway</td>
+                    <td>Log every request to audit_logs table (async, non-blocking)</td>
+                </tr>
+                <tr>
+                    <td><strong>AuthHeaderForwardFilter</strong></td>
+                    <td>Spring Cloud Gateway</td>
+                    <td>Forward JWT token to downstream microservices</td>
+                </tr>
+                <tr>
+                    <td><strong>AuditService</strong></td>
+                    <td>Spring Data JPA</td>
+                    <td>Persist audit logs with user context and metadata</td>
+                </tr>
+                <tr>
+                    <td><strong>User / AuditLog Entities</strong></td>
+                    <td>MySQL (H2 for test)</td>
+                    <td>Store user credentials and immutable audit trail</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- Footer -->
+    <section class="footer-note">
+        <strong>📌 Key Takeaways:</strong><br/>
+        <br/>
+        <strong>Authentication:</strong> Every user must login with valid credentials. The API Gateway issues a signed JWT token that expires after 24 hours.
+        Clients send this token in the Authorization header on each request.<br/>
+        <br/>
+        <strong>Authorization:</strong> Role-based path restrictions ensure users can only access endpoints appropriate for their role.
+        An adjuster cannot access /api/audit (admin-only); a customer cannot access /api/adjudications (adjuster/manager only).<br/>
+        <br/>
+        <strong>Audit:</strong> Every API action is logged asynchronously with user identity, HTTP method, response status, timestamp, and client metadata.
+        This creates a forensic trail for compliance investigations, security reviews, and troubleshooting.<br/>
+        <br/>
+        <strong>Microservice Integration:</strong> The JWT token is forwarded to all downstream services, enabling them to verify caller identity
+        and implement their own authorization rules if needed.<br/>
+        <br/>
+        <strong>Async & Non-Blocking:</strong> Audit logging and password hashing are performed without blocking the request/response flow,
+        ensuring the security layer adds minimal latency to API calls.
+    </section>
+</div>
+</body>
+</html>

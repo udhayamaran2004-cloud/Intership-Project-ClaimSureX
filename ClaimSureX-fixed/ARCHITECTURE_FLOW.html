@@ -1,0 +1,2986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClaimSureX - System Architecture & Flow</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: white;
+            padding: 40px 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            text-align: center;
+        }
+
+        header h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .nav-tabs button {
+            padding: 12px 24px;
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+            cursor: pointer;
+            border-radius: 5px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            font-size: 1em;
+        }
+
+        .nav-tabs button:hover,
+        .nav-tabs button.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .section {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        .section h2 {
+            color: #667eea;
+            font-size: 2em;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .section h3 {
+            color: #764ba2;
+            font-size: 1.4em;
+            margin-top: 25px;
+            margin-bottom: 15px;
+        }
+
+        .mermaid {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 5px;
+            border: 1px solid #e0e0e0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 0.95em;
+        }
+
+        table th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: bold;
+        }
+
+        table td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        table tr:hover {
+            background: #f5f5f5;
+        }
+
+        table tr:nth-child(even) {
+            background: #fafafa;
+        }
+
+        .flow-box {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95em;
+            line-height: 1.8;
+        }
+
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .tech-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .tech-item h4 {
+            font-size: 1.1em;
+            margin-bottom: 10px;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .feature-item {
+            background: #f0f4ff;
+            border: 2px solid #667eea;
+            padding: 20px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .feature-icon {
+            font-size: 2em;
+            min-width: 50px;
+        }
+
+        .feature-text {
+            flex: 1;
+        }
+
+        .feature-text h4 {
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .feature-text p {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        footer {
+            background: white;
+            padding: 20px;
+            text-align: center;
+            border-radius: 10px;
+            margin-top: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            color: #666;
+        }
+
+        .breadcrumb {
+            text-align: center;
+            margin-bottom: 20px;
+            color: white;
+            font-size: 0.95em;
+        }
+
+        .code-block {
+            background: #f5f5f5;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 15px 0;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+
+        .port-highlight {
+            background: #fff3cd;
+            padding: 2px 6px;
+            border-radius: 3px;
+            color: #856404;
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8em;
+            }
+
+            .nav-tabs {
+                flex-direction: column;
+            }
+
+            .nav-tabs button {
+                width: 100%;
+            }
+
+            table {
+                font-size: 0.85em;
+            }
+
+            table th,
+            table td {
+                padding: 8px;
+            }
+
+            .tech-grid,
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .glossary-item {
+            margin: 15px 0;
+            padding: 15px;
+            background: #f9f9f9;
+            border-left: 4px solid #764ba2;
+            border-radius: 4px;
+        }
+
+        .glossary-item strong {
+            color: #764ba2;
+        }
+
+        .highlight-box {
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+
+        .step-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .auth-step {
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            padding: 20px;
+            position: relative;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .auth-step.completed {
+            border-color: #4caf50;
+            background: #f1f8e9;
+        }
+
+        .auth-step.error {
+            border-color: #f44336;
+            background: #ffebee;
+        }
+
+        .step-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .step-number {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 50%;
+            font-weight: bold;
+            font-size: 1.2em;
+            flex-shrink: 0;
+        }
+
+        .step-title {
+            flex: 1;
+        }
+
+        .step-title h4 {
+            margin: 0;
+            color: #667eea;
+            font-size: 1.1em;
+        }
+
+        .step-title p {
+            margin: 5px 0 0 0;
+            color: #666;
+            font-size: 0.95em;
+        }
+
+        .step-content {
+            margin-left: 65px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 5px;
+            border-left: 3px solid #667eea;
+        }
+
+        .step-content strong {
+            color: #667eea;
+        }
+
+        .step-content ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+
+        .step-content li {
+            margin: 5px 0;
+            color: #555;
+        }
+
+        .step-code {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 12px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            overflow-x: auto;
+        }
+
+        .step-arrow {
+            text-align: center;
+            color: #667eea;
+            font-size: 1.5em;
+            margin: -5px 0;
+        }
+
+        .key-point {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 3px;
+            font-size: 0.95em;
+            color: #1565c0;
+        }
+
+        .success-indicator {
+            color: #4caf50;
+            font-weight: bold;
+        }
+
+        .error-indicator {
+            color: #f44336;
+            font-weight: bold;
+        }
+
+        .info-badge {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            margin: 5px 5px 5px 0;
+        }
+    </style>
+
+</head>
+<body>
+    <div class="container">
+        <div class="breadcrumb">
+            ClaimSureX Platform → System Architecture & Flow Documentation
+        </div>
+
+        <header>
+            <h1>🏗️ ClaimSureX - System Architecture & Flow</h1>
+            <p>Comprehensive Microservices Architecture Overview</p>
+        </header>
+
+        <div class="nav-tabs">
+            <button class="tab-button active" onclick="showTab('overview')">Overview</button>
+            <button class="tab-button" onclick="showTab('architecture')">Architecture</button>
+            <button class="tab-button" onclick="showTab('flow')">Claim Flow</button>
+            <button class="tab-button" onclick="showTab('assessment-flow')">Assessment CRUD</button>
+            <button class="tab-button" onclick="showTab('auth-flow')">Authentication</button>
+            <button class="tab-button" onclick="showTab('interactions')">Interactions</button>
+            <button class="tab-button" onclick="showTab('request-flow')">Request Flow</button>
+            <button class="tab-button" onclick="showTab('technology')">Technology Stack</button>
+            <button class="tab-button" onclick="showTab('ports')">Port Mapping</button>
+            <button class="tab-button" onclick="showTab('dependencies')">Dependencies</button>
+        </div>
+
+        <!-- OVERVIEW SECTION -->
+        <div id="overview" class="section active">
+            <h2>📋 System Overview</h2>
+
+            <h3>What is ClaimSureX?</h3>
+            <p>ClaimSureX is a comprehensive microservices-based Insurance Claims Management Platform designed to handle the complete lifecycle of insurance claims from submission to settlement.</p>
+
+            <h3>Key Characteristics</h3>
+            <div class="features-grid">
+                <div class="feature-item">
+                    <div class="feature-icon">🏛️</div>
+                    <div class="feature-text">
+                        <h4>Microservices Architecture</h4>
+                        <p>Modular, independently deployable services for scalability</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">📨</div>
+                    <div class="feature-text">
+                        <h4>Event-Driven</h4>
+                        <p>Asynchronous communication via message queues</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🔍</div>
+                    <div class="feature-text">
+                        <h4>Service Discovery</h4>
+                        <p>Automatic service registration with Eureka</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🚪</div>
+                    <div class="feature-text">
+                        <h4>API Gateway</h4>
+                        <p>Single entry point for all client requests</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">💾</div>
+                    <div class="feature-text">
+                        <h4>Database Per Service</h4>
+                        <p>Decoupled data stores for autonomy</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🛡️</div>
+                    <div class="feature-text">
+                        <h4>Fraud Detection</h4>
+                        <p>Dedicated service for risk assessment</p>
+                    </div>
+                </div>
+            </div>
+
+            <h3>System Highlights</h3>
+            <div class="highlight-box">
+                <strong>✅ Production-Ready Architecture:</strong> Built with Spring Boot, Spring Cloud, and industry best practices for enterprise insurance systems.
+            </div>
+            <div class="highlight-box">
+                <strong>✅ Scalable Design:</strong> Each service can be scaled independently based on demand.
+            </div>
+            <div class="highlight-box">
+                <strong>✅ Fault Tolerant:</strong> Failures in one service don't cascade to others.
+            </div>
+        </div>
+
+        <!-- ARCHITECTURE SECTION -->
+        <div id="architecture" class="section">
+            <h2>🏗️ High-Level Architecture</h2>
+
+            <h3>System Components</h3>
+            <div class="mermaid">
+                graph TB
+                    Client["👤 Client/Browser"]
+                    Frontend["🖥️ Frontend<br/>React/TypeScript"]
+                    Gateway["🚪 API Gateway<br/>Port: 8080"]
+                    
+                    subgraph ServiceDiscovery["Service Discovery"]
+                        Eureka["🔍 Eureka Server<br/>Port: 8761"]
+                    end
+                    
+                    subgraph CoreServices["Core Business Services"]
+                        Admin["👨‍💼 Admin Server"]
+                        FNOL["📋 FNOL Service<br/>First Notice of Loss"]
+                        Assessment["🔍 Assessment Service"]
+                        Adjudication["⚖️ Claim Adjudication<br/>Service"]
+                        Settlement["💳 Settlement/Payment<br/>Service"]
+                        Policy["📄 Policy Service"]
+                    end
+                    
+                    subgraph AnalyticsServices["Analytics & Fraud"]
+                        Analytics["📊 Analytics Service"]
+                        Fraud["🛡️ Fraud Service"]
+                    end
+                    
+                    subgraph CommunicationServices["Communication"]
+                        Notification["🔔 Notification Service"]
+                    end
+                    
+                    Database[(🗄️ Databases)]
+                    MessageQueue["📨 Message Queue<br/>RabbitMQ/Kafka"]
+                    FileStorage["📁 File Storage<br/>uploads/claims/"]
+                    
+                    Client -->|HTTP/REST| Frontend
+                    Frontend -->|API Calls| Gateway
+                    
+                    Gateway -->|Route Requests| Admin
+                    Gateway -->|Route Requests| FNOL
+                    Gateway -->|Route Requests| Assessment
+                    Gateway -->|Route Requests| Adjudication
+                    Gateway -->|Route Requests| Settlement
+                    Gateway -->|Route Requests| Policy
+                    Gateway -->|Route Requests| Analytics
+                    Gateway -->|Route Requests| Fraud
+                    
+                    Admin -->|Register| Eureka
+                    FNOL -->|Register| Eureka
+                    Assessment -->|Register| Eureka
+                    Adjudication -->|Register| Eureka
+                    Settlement -->|Register| Eureka
+                    Policy -->|Register| Eureka
+                    Analytics -->|Register| Eureka
+                    Fraud -->|Register| Eureka
+                    Notification -->|Register| Eureka
+                    
+                    Admin -->|Read/Write| Database
+                    FNOL -->|Read/Write| Database
+                    Assessment -->|Read/Write| Database
+                    Adjudication -->|Read/Write| Database
+                    Settlement -->|Read/Write| Database
+                    Policy -->|Read/Write| Database
+                    Analytics -->|Read| Database
+                    Fraud -->|Read| Database
+                    
+                    FNOL -->|Store| FileStorage
+                    Assessment -->|Store| FileStorage
+                    
+                    Admin -->|Publish Events| MessageQueue
+                    FNOL -->|Publish Events| MessageQueue
+                    Assessment -->|Publish Events| MessageQueue
+                    Adjudication -->|Publish Events| MessageQueue
+                    Settlement -->|Publish Events| MessageQueue
+                    
+                    Notification -->|Subscribe Events| MessageQueue
+                    Analytics -->|Subscribe Events| MessageQueue
+                    Fraud -->|Subscribe Events| MessageQueue
+                    
+                    Notification -->|Send Alerts| Client
+                    
+                    style Client fill:#e1f5ff
+                    style Frontend fill:#c8e6c9
+                    style Gateway fill:#fff9c4
+                    style Eureka fill:#f8bbd0
+                    style CoreServices fill:#e0bee7
+                    style AnalyticsServices fill:#ffccbc
+                    style CommunicationServices fill:#b2dfdb
+            </div>
+
+            <h3>Architecture Layers</h3>
+            <table>
+                <tr>
+                    <th>Layer</th>
+                    <th>Component</th>
+                    <th>Technology</th>
+                    <th>Purpose</th>
+                </tr>
+                <tr>
+                    <td><strong>Client Layer</strong></td>
+                    <td>Web Browser, Desktop App</td>
+                    <td>Any HTTP Client</td>
+                    <td>User Interface & Interaction</td>
+                </tr>
+                <tr>
+                    <td><strong>Presentation Layer</strong></td>
+                    <td>Frontend Application</td>
+                    <td>React, TypeScript</td>
+                    <td>UI Components & State Management</td>
+                </tr>
+                <tr>
+                    <td><strong>API Layer</strong></td>
+                    <td>API Gateway</td>
+                    <td>Spring Cloud Gateway</td>
+                    <td>Request Routing & Load Balancing</td>
+                </tr>
+                <tr>
+                    <td><strong>Service Layer</strong></td>
+                    <td>Microservices</td>
+                    <td>Spring Boot</td>
+                    <td>Business Logic Processing</td>
+                </tr>
+                <tr>
+                    <td><strong>Discovery Layer</strong></td>
+                    <td>Eureka Server</td>
+                    <td>Netflix Eureka</td>
+                    <td>Service Registration & Discovery</td>
+                </tr>
+                <tr>
+                    <td><strong>Data Layer</strong></td>
+                    <td>Databases</td>
+                    <td>PostgreSQL, MySQL, H2</td>
+                    <td>Persistent Data Storage</td>
+                </tr>
+                <tr>
+                    <td><strong>Message Layer</strong></td>
+                    <td>Message Queue</td>
+                    <td>RabbitMQ / Kafka</td>
+                    <td>Asynchronous Event Communication</td>
+                </tr>
+                <tr>
+                    <td><strong>Storage Layer</strong></td>
+                    <td>File System</td>
+                    <td>Local / Cloud Storage</td>
+                    <td>Document & File Management</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- FLOW SECTION -->
+        <div id="flow" class="section">
+            <h2>📋 Claim Processing Lifecycle</h2>
+
+            <h3>Complete Claim Journey</h3>
+            <div class="mermaid">
+                graph LR
+                    A["📝 User Submits<br/>Claim"] -->|POST /claims| B["FNOL Service<br/>First Notice of Loss"]
+                    B -->|Create Claim| C["📦 Policy Service<br/>Validate Policy"]
+                    C -->|Claim Created Event| D["📊 Analytics Service<br/>Track Metrics"]
+                    C -->|Check Policy| E["🛡️ Fraud Service<br/>Fraud Detection"]
+                    
+                    B -->|Store Documents| F["📁 File Storage"]
+                    
+                    E -->|Risk Assessment| G["🔍 Assessment Service<br/>Detailed Analysis"]
+                    G -->|Assessment Complete Event| D
+                    
+                    G -->|Ready for Review| H["⚖️ Adjudication Service<br/>Claim Decision"]
+                    H -->|Adjudication Event| D
+                    
+                    H -->|Approved| I["💳 Settlement Service<br/>Process Payment"]
+                    H -->|Denied| J["🔔 Notify User<br/>Claim Denied"]
+                    
+                    I -->|Payment Complete| K["🔔 Notify User<br/>Payment Processed"]
+                    K -->|Send Notification| L["👤 User Receives<br/>Claim Status"]
+                    
+                    J --> L
+                    
+                    A -->|Track Status| M["👨‍💼 Admin Dashboard<br/>Monitor All Claims"]
+                    
+                    style A fill:#c8e6c9
+                    style B fill:#bbdefb
+                    style C fill:#ffe0b2
+                    style E fill:#ffccbc
+                    style G fill:#f8bbd0
+                    style H fill:#e1bee7
+                    style I fill:#b2dfdb
+                    style J fill:#ffcdd2
+                    style K fill:#fff9c4
+                    style L fill:#c8e6c9
+                    style M fill:#f0f4c3
+            </div>
+
+            <h3>Lifecycle Stages</h3>
+            <table>
+                <tr>
+                    <th>Stage</th>
+                    <th>Service</th>
+                    <th>Activities</th>
+                    <th>Output</th>
+                </tr>
+                <tr>
+                    <td><strong>1. Submission</strong></td>
+                    <td>FNOL Service</td>
+                    <td>Accept claim, validate data, store documents</td>
+                    <td>Claim ID, Acknowledgment</td>
+                </tr>
+                <tr>
+                    <td><strong>2. Validation</strong></td>
+                    <td>Policy Service</td>
+                    <td>Verify policy status, coverage, exclusions</td>
+                    <td>Policy validation result</td>
+                </tr>
+                <tr>
+                    <td><strong>3. Fraud Check</strong></td>
+                    <td>Fraud Service</td>
+                    <td>Analyze patterns, cross-check against fraud rules</td>
+                    <td>Risk score, fraud assessment</td>
+                </tr>
+                <tr>
+                    <td><strong>4. Assessment</strong></td>
+                    <td>Assessment Service</td>
+                    <td>Detailed claim analysis, loss calculation</td>
+                    <td>Assessment report, amount estimate</td>
+                </tr>
+                <tr>
+                    <td><strong>5. Adjudication</strong></td>
+                    <td>Adjudication Service</td>
+                    <td>Final decision, approval/rejection</td>
+                    <td>Decision document, approved amount</td>
+                </tr>
+                <tr>
+                    <td><strong>6. Settlement</strong></td>
+                    <td>Settlement Service</td>
+                    <td>Process payment, generate payment slip</td>
+                    <td>Payment confirmation, transaction ID</td>
+                </tr>
+                <tr>
+                    <td><strong>7. Notification</strong></td>
+                    <td>Notification Service</td>
+                    <td>Send updates via email/SMS/push</td>
+                    <td>User notification</td>
+                </tr>
+                <tr>
+                    <td><strong>8. Analytics</strong></td>
+                    <td>Analytics Service</td>
+                    <td>Collect metrics, generate reports</td>
+                    <td>Dashboard data, insights</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- ASSESSMENT CRUD FLOW SECTION -->
+        <div id="assessment-flow" class="section">
+            <h2>📋 Assessment CRUD Flow - Complete Journey</h2>
+
+            <h3>Assessment Operations Architecture</h3>
+            <div class="mermaid">
+                graph TD
+                    A["📋 AssessmentsPage.tsx<br/>React Component"] -->|User Action| B{Operation Type}
+                    
+                    B -->|Fetch All| C["GET /api/assessments"]
+                    B -->|Create| D["POST /api/assessments<br/>Body: AssessmentRequest"]
+                    B -->|Edit| E["PUT /api/assessments/{id}<br/>Body: Updated Data"]
+                    B -->|Delete| F["DELETE /api/assessments/{id}"]
+                    
+                    C -->|HTTP Request| G["🚪 API Gateway<br/>Port 8080<br/>JwtAuthManager validates token"]
+                    D -->|HTTP Request| G
+                    E -->|HTTP Request| G
+                    F -->|HTTP Request| G
+                    
+                    G -->|Routes to| H["Assessment Service<br/>Port 8083"]
+                    
+                    H -->|AssessmentController| I{HTTP Method}
+                    
+                    I -->|GET /api/assessments| J["getAllAssessments"]
+                    I -->|POST /api/assessments| K["createAssessment"]
+                    I -->|PUT /api/assessments/{id}| L["updateAssessment"]
+                    I -->|DELETE /api/assessments/{id}| M["deleteAssessment"]
+                    
+                    J -->|Call| N["AssessmentService<br/>.getAllAssessments"]
+                    K -->|Call| O["AssessmentService<br/>.createAssessment"]
+                    L -->|Call| P["AssessmentService<br/>.updateAssessment"]
+                    M -->|Call| Q["AssessmentService<br/>.deleteAssessment"]
+                    
+                    N -->|Query| R["(📊 Assessment Database<br/>SELECT * FROM assessment)"]
+                    O -->|Insert| R
+                    P -->|Update| R
+                    Q -->|Delete| R
+                    
+                    R -->|Return Data| S["AssessmentResponse<br/>assessmentId, claimId, status, etc"]
+                    
+                    S -->|HTTP Response<br/>JSON| T["API Gateway Returns<br/>to Frontend"]
+                    
+                    T -->|Receive Response| U["Frontend Updates State<br/>setItems, setLoading"]
+                    
+                    U -->|Re-render UI| V["Display Assessment<br/>Table/Modal"]
+                    
+                    V -->|Success Message| W["User Sees Updated<br/>Assessment List"]
+                    
+                    style A fill:#c8e6c9
+                    style B fill:#fff9c4
+                    style C fill:#bbdefb
+                    style D fill:#bbdefb
+                    style E fill:#bbdefb
+                    style F fill:#ffcdd2
+                    style G fill:#ffecb3
+                    style H fill:#f8bbd0
+                    style I fill:#fff9c4
+                    style J fill:#b3e5fc
+                    style K fill:#81d4fa
+                    style L fill:#ffe0b2
+                    style M fill:#ffcdd2
+                    style N fill:#ce93d8
+                    style O fill:#ce93d8
+                    style P fill:#ce93d8
+                    style Q fill:#ce93d8
+                    style R fill:#e0f2f1
+                    style S fill:#b2dfdb
+                    style T fill:#ffecb3
+                    style U fill:#c8e6c9
+                    style V fill:#a5d6a7
+                    style W fill:#81c784
+            </div>
+
+            <h3>Detailed Operation Flows</h3>
+
+            <!-- FETCH ALL ASSESSMENTS -->
+            <div style="margin-top: 40px;">
+                <h4 style="color: #667eea; border-bottom: 2px solid #667eea; padding-bottom: 10px;">1️⃣  FETCH ALL ASSESSMENTS (GET)</h4>
+                <div class="step-container">
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">1</div>
+                            <div class="step-title">
+                                <h4>Page Loads - useEffect Hook</h4>
+                                <p>Frontend (AssessmentsPage.tsx)</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            When the AssessmentsPage component mounts:
+                            <div class="step-code">
+useEffect(() => {
+  fetchData();
+}, []);
+
+const fetchData = async () => {
+  setLoading(true);
+  try {
+    setItems(await getAllAssessments());
+  } catch {
+    setError('Failed to load assessments.');
+  }
+  setLoading(false);
+};
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">2</div>
+                            <div class="step-title">
+                                <h4>Send GET Request</h4>
+                                <p>HTTP GET to /api/assessments</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-code">
+GET /api/assessments HTTP/1.1
+Host: localhost:8080
+Authorization: Bearer {accessToken}
+Content-Type: application/json
+                            </div>
+                            <div class="key-point">
+                                Axios interceptor automatically adds Authorization header
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">3</div>
+                            <div class="step-title">
+                                <h4>API Gateway Receives Request</h4>
+                                <p>JwtAuthManager validates token</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            The API Gateway:
+                            <ul>
+                                <li>Extracts token from Authorization header</li>
+                                <li>JwtAuthManager validates signature and expiry</li>
+                                <li>Confirms user has valid authentication</li>
+                                <li>Routes to Assessment Service on port 8083</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">4</div>
+                            <div class="step-title">
+                                <h4>Assessment Service Processes</h4>
+                                <p>AssessmentController.getAllAssessments()</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-code">
+@GetMapping
+public ResponseEntity<List<AssessmentResponse>> getAllAssessments() {
+  List<Assessment> assessments = 
+    assessmentService.getAllAssessments();
+  // Map to response DTOs
+  return new ResponseEntity<>(responseList, HttpStatus.OK);
+}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">5</div>
+                            <div class="step-title">
+                                <h4>Database Query</h4>
+                                <p>AssessmentService queries database</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-code">
+SELECT * FROM assessment
+ORDER BY assessment_id DESC;
+                            </div>
+                            <div class="key-point">
+                                Returns all assessment records with all fields
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step completed">
+                        <div class="step-header">
+                            <div class="step-number">6</div>
+                            <div class="step-title">
+                                <h4>Return Data to Frontend</h4>
+                                <p>HTTP 200 with assessment list</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-code">
+[
+  {
+    "assessmentId": 1,
+    "claimId": 10,
+    "assessorId": 5,
+    "assessmentDate": "2026-05-10",
+    "estimatedLoss": 5000.00,
+    "notes": "Initial assessment",
+    "status": "PENDING"
+  },
+  {
+    "assessmentId": 2,
+    "claimId": 11,
+    "assessorId": 6,
+    "assessmentDate": "2026-05-11",
+    "estimatedLoss": 8000.00,
+    "notes": "Completed assessment",
+    "status": "COMPLETED"
+  }
+]
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step completed">
+                        <div class="step-header">
+                            <div class="step-number">7</div>
+                            <div class="step-title">
+                                <h4>Update Frontend State</h4>
+                                <p>Display data in table</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-code">
+const [items, setItems] = 
+  useState<AssessmentResponse[]>([]);
+
+// In fetchData:
+setItems(await getAllAssessments());
+setLoading(false);
+
+// UI re-renders with table rows
+{items.map((a) => (
+  <tr key={a.assessmentId}>
+    <td>{a.assessmentId}</td>
+    <td>{a.claimId}</td>
+    ...
+  </tr>
+))}
+                            </div>
+                            <div class="key-point" style="border-left: 4px solid #4caf50; background: #f1f8e9; color: #2e7d32;">
+                                <span class="success-indicator">✅ DATA LOADED:</span> User sees all assessments in table
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CREATE ASSESSMENT -->
+            <div style="margin-top: 40px;">
+                <h4 style="color: #667eea; border-bottom: 2px solid #667eea; padding-bottom: 10px;">2️⃣  CREATE NEW ASSESSMENT (POST)</h4>
+                <div class="step-container">
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">1</div>
+                            <div class="step-title">
+                                <h4>User Clicks "+ New Assessment"</h4>
+                                <p>Frontend modal opens</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <ul>
+                                <li>Modal dialog displays form</li>
+                                <li>User fills in assessment details</li>
+                                <li>Fields: Claim ID, Assessor ID, Date, Estimated Loss, Status, Notes</li>
+                                <li>User clicks "Create" button</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">2</div>
+                            <div class="step-title">
+                                <h4>Form Submission Handler</h4>
+                                <p>handleSubmit() in component</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-code">
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  setError('');
+  try {
+    const dataToSend = { ...form };
+    if (!dataToSend.notes) {
+      delete dataToSend.notes;
+    }
+    
+    // Call API
+    await createAssessment(dataToSend);
+    setSuccessMsg('Assessment created.');
+    setShowModal(false);
+    fetchData(); // Refresh list
+  } catch (err) {
+    setError(err?.response?.data?.message);
+  }
+};
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">3</div>
+                            <div class="step-title">
+                                <h4>Send POST Request</h4>
+                                <p>HTTP POST to /api/assessments</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-code">
+POST /api/assessments HTTP/1.1
+Host: localhost:8080
+Authorization: Bearer {accessToken}
+Content-Type: application/json
+
+{
+  "claimId": 12,
+  "assessorId": 7,
+  "assessmentDate": "2026-05-12",
+  "estimatedLoss": 6500.00,
+  "status": "PENDING",
+  "notes": "New damage assessment"
+}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">4</div>
+                            <div class="step-title">
+                                <h4>API Gateway Validates & Routes</h4>
+                                <p>Token validation + forward to Assessment Service</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <ul>
+                                <li>Validates JWT token from header</li>
+                                <li>Verifies user authentication</li>
+                                <li>Validates request payload</li>
+                                <li>Routes to Assessment Service</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">5</div>
+                            <div class="step-title">
+                                <h4>Assessment Service Creates Record</h4>
+                                <p>AssessmentController.createAssessment()</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-code">
+@PostMapping
+public ResponseEntity<AssessmentResponse> createAssessment(
+        @Valid @RequestBody AssessmentRequest request) {
+    
+    Assessment assessment = modelMapper.map(request, Assessment.class);
+    Assessment saved = assessmentService.createAssessment(assessment);
+    AssessmentResponse response = modelMapper.map(saved, 
+            AssessmentResponse.class);
+    
+    return new ResponseEntity<>(response, HttpStatus.CREATED);
+}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">6</div>
+                            <div class="step-title">
+                                <h4>Insert into Database</h4>
+                                <p>Assessment entity saved</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-code">
+INSERT INTO assessment 
+  (claim_id, assessor_id, assessment_date, 
+   estimated_loss, status, notes)
+VALUES 
+  (12, 7, '2026-05-12', 6500.00, 'PENDING', 
+   'New damage assessment');
+
+-- Database auto-generates assessmentId = 5
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step completed">
+                        <div class="step-header">
+                            <div class="step-number">7</div>
+                            <div class="step-title">
+                                <h4>Return Created Resource</h4>
+                                <p>HTTP 201 CREATED</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-code">
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+  "assessmentId": 5,
+  "claimId": 12,
+  "assessorId": 7,
+  "assessmentDate": "2026-05-12",
+  "estimatedLoss": 6500.00,
+  "status": "PENDING",
+  "notes": "New damage assessment"
+}
+                            </div>
+                            <div class="key-point" style="border-left: 4px solid #4caf50; background: #f1f8e9; color: #2e7d32;">
+                                <span class="success-indicator">✅ CREATED:</span> New assessment added with ID 5
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step completed">
+                        <div class="step-header">
+                            <div class="step-number">8</div>
+                            <div class="step-title">
+                                <h4>Frontend Updates UI</h4>
+                                <p>Refresh list and show success</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <ul>
+                                <li>Close modal: setShowModal(false)</li>
+                                <li>Show success message for 3 seconds</li>
+                                <li>Refresh data: fetchData() - re-fetch all assessments</li>
+                                <li>Table updates with new assessment</li>
+                            </ul>
+                            <div class="key-point" style="border-left: 4px solid #4caf50; background: #f1f8e9; color: #2e7d32;">
+                                <span class="success-indicator">✅ SUCCESS:</span> "Assessment created." message shown
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- UPDATE ASSESSMENT -->
+            <div style="margin-top: 40px;">
+                <h4 style="color: #667eea; border-bottom: 2px solid #667eea; padding-bottom: 10px;">3️⃣  UPDATE ASSESSMENT (PUT)</h4>
+                <div class="step-container">
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">1</div>
+                            <div class="step-title">
+                                <h4>User Clicks "Edit" Button</h4>
+                                <p>Open edit modal with current data</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-code">
+const openEdit = (a: AssessmentResponse) => {
+  setForm({
+    claimId: a.claimId,
+    assessorId: a.assessorId,
+    assessmentDate: a.assessmentDate,
+    estimatedLoss: a.estimatedLoss,
+    notes: a.notes,
+    status: a.status,
+  });
+  setEditId(a.assessmentId); // Mark as edit mode
+  setShowModal(true); // Open modal
+};
+                            </div>
+                            <div class="key-point">
+                                Modal title changes to "Edit Assessment" when editId is set
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">2</div>
+                            <div class="step-title">
+                                <h4>User Modifies Fields</h4>
+                                <p>Update form values</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            User changes:
+                            <ul>
+                                <li>Estimated Loss: 6500.00 → 7000.00</li>
+                                <li>Status: PENDING → IN_PROGRESS</li>
+                                <li>Notes: Updated with new information</li>
+                            </ul>
+                            <div class="key-point">
+                                Form state updates via onChange handlers
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">3</div>
+                            <div class="step-title">
+                                <h4>User Clicks "Update" Button</h4>
+                                <p>Submit form</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            handleSubmit() detects:
+                            <ul>
+                                <li>editId !== null (update mode)</li>
+                                <li>Calls updateAssessment(editId, form)</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">4</div>
+                            <div class="step-title">
+                                <h4>Send PUT Request</h4>
+                                <p>HTTP PUT to /api/assessments/{id}</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-code">
+PUT /api/assessments/5 HTTP/1.1
+Host: localhost:8080
+Authorization: Bearer {accessToken}
+Content-Type: application/json
+
+{
+  "claimId": 12,
+  "assessorId": 7,
+  "assessmentDate": "2026-05-12",
+  "estimatedLoss": 7000.00,
+  "status": "IN_PROGRESS",
+  "notes": "Updated assessment - more damage found"
+}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">5</div>
+                            <div class="step-title">
+                                <h4>Assessment Service Updates Record</h4>
+                                <p>AssessmentController.updateAssessment()</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-code">
+@PutMapping("/{id}")
+public ResponseEntity<AssessmentResponse> updateAssessment(
+        @PathVariable Long id,
+        @Valid @RequestBody AssessmentRequest request) {
+    
+    Assessment assessment = modelMapper.map(request, Assessment.class);
+    Assessment updated = assessmentService.updateAssessment(id, assessment);
+    AssessmentResponse response = modelMapper.map(updated, 
+            AssessmentResponse.class);
+    
+    return new ResponseEntity<>(response, HttpStatus.OK);
+}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">6</div>
+                            <div class="step-title">
+                                <h4>Database Updates Record</h4>
+                                <p>UPDATE assessment WHERE id = 5</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-code">
+UPDATE assessment 
+SET estimated_loss = 7000.00,
+    status = 'IN_PROGRESS',
+    notes = 'Updated assessment - more damage found'
+WHERE assessment_id = 5;
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step completed">
+                        <div class="step-header">
+                            <div class="step-number">7</div>
+                            <div class="step-title">
+                                <h4>Return Updated Resource</h4>
+                                <p>HTTP 200 OK with updated data</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-code">
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "assessmentId": 5,
+  "claimId": 12,
+  "assessorId": 7,
+  "assessmentDate": "2026-05-12",
+  "estimatedLoss": 7000.00,
+  "status": "IN_PROGRESS",
+  "notes": "Updated assessment - more damage found"
+}
+                            </div>
+                            <div class="key-point" style="border-left: 4px solid #4caf50; background: #f1f8e9; color: #2e7d32;">
+                                <span class="success-indicator">✅ UPDATED:</span> Assessment ID 5 successfully updated
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step completed">
+                        <div class="step-header">
+                            <div class="step-number">8</div>
+                            <div class="step-title">
+                                <h4>Frontend Refreshes List</h4>
+                                <p>Display success and update table</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <ul>
+                                <li>Close modal</li>
+                                <li>Show "Assessment updated." message</li>
+                                <li>Call fetchData() to refresh list</li>
+                                <li>Table shows updated values</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DELETE ASSESSMENT -->
+            <div style="margin-top: 40px;">
+                <h4 style="color: #667eea; border-bottom: 2px solid #667eea; padding-bottom: 10px;">4️⃣  DELETE ASSESSMENT (DELETE)</h4>
+                <div class="step-container">
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">1</div>
+                            <div class="step-title">
+                                <h4>User Clicks "Delete" Button</h4>
+                                <p>Confirmation dialog</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-code">
+const handleDelete = async (id: number) => {
+  if (!window.confirm('Delete this assessment?')) {
+    return; // User cancelled
+  }
+  
+  try {
+    await deleteAssessment(id);
+    setSuccessMsg('Deleted.');
+    fetchData();
+  } catch {
+    setError('Delete failed.');
+  }
+};
+                            </div>
+                            <div class="key-point">
+                                Browser confirmation dialog prevents accidental deletion
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">2</div>
+                            <div class="step-title">
+                                <h4>User Confirms Deletion</h4>
+                                <p>Click "OK" on confirmation</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            Browser shows: "Delete this assessment?"
+                            <ul>
+                                <li><strong>OK</strong> → Proceed with deletion</li>
+                                <li><strong>Cancel</strong> → Abort operation</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">3</div>
+                            <div class="step-title">
+                                <h4>Send DELETE Request</h4>
+                                <p>HTTP DELETE to /api/assessments/{id}</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-code">
+DELETE /api/assessments/5 HTTP/1.1
+Host: localhost:8080
+Authorization: Bearer {accessToken}
+                            </div>
+                            <div class="key-point">
+                                No request body needed for DELETE
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">4</div>
+                            <div class="step-title">
+                                <h4>Assessment Service Deletes Record</h4>
+                                <p>AssessmentController.deleteAssessment()</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-code">
+@DeleteMapping("/{id}")
+public ResponseEntity<String> deleteAssessment(
+        @PathVariable Long id) {
+    
+    assessmentService.deleteAssessment(id);
+    return new ResponseEntity<>(
+            "Assessment deleted successfully", HttpStatus.OK);
+}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step">
+                        <div class="step-header">
+                            <div class="step-number">5</div>
+                            <div class="step-title">
+                                <h4>Database Removes Record</h4>
+                                <p>DELETE FROM assessment WHERE id = 5</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-code">
+DELETE FROM assessment 
+WHERE assessment_id = 5;
+                            </div>
+                            <div class="key-point">
+                                Record is permanently removed from database
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step completed">
+                        <div class="step-header">
+                            <div class="step-number">6</div>
+                            <div class="step-title">
+                                <h4>Return Success Response</h4>
+                                <p>HTTP 200 OK</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-code">
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+"Assessment deleted successfully"
+                            </div>
+                            <div class="key-point" style="border-left: 4px solid #4caf50; background: #f1f8e9; color: #2e7d32;">
+                                <span class="success-indicator">✅ DELETED:</span> Assessment ID 5 permanently removed
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-arrow">⬇️</div>
+
+                    <div class="auth-step completed">
+                        <div class="step-header">
+                            <div class="step-number">7</div>
+                            <div class="step-title">
+                                <h4>Frontend Updates UI</h4>
+                                <p>Remove from list and show message</p>
+                            </div>
+                        </div>
+                        <div class="step-content">
+                            <ul>
+                                <li>Show "Deleted." success message</li>
+                                <li>Call fetchData() to refresh list</li>
+                                <li>Table row disappears</li>
+                                <li>Count updates: "5 assessments" → "4 assessments"</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h3>Assessment Data Model</h3>
+            <table>
+                <tr>
+                    <th>Field</th>
+                    <th>Type</th>
+                    <th>Description</th>
+                    <th>Example</th>
+                </tr>
+                <tr>
+                    <td><strong>assessmentId</strong></td>
+                    <td>Long (Primary Key)</td>
+                    <td>Unique assessment identifier</td>
+                    <td>5</td>
+                </tr>
+                <tr>
+                    <td><strong>claimId</strong></td>
+                    <td>Long (Required)</td>
+                    <td>Associated claim ID</td>
+                    <td>12</td>
+                </tr>
+                <tr>
+                    <td><strong>assessorId</strong></td>
+                    <td>Long (Required)</td>
+                    <td>User ID of assessor</td>
+                    <td>7</td>
+                </tr>
+                <tr>
+                    <td><strong>assessmentDate</strong></td>
+                    <td>String/Date (Required)</td>
+                    <td>Date of assessment</td>
+                    <td>2026-05-12</td>
+                </tr>
+                <tr>
+                    <td><strong>estimatedLoss</strong></td>
+                    <td>BigDecimal (Required)</td>
+                    <td>Estimated damage amount</td>
+                    <td>7000.00</td>
+                </tr>
+                <tr>
+                    <td><strong>status</strong></td>
+                    <td>Enum (Required)</td>
+                    <td>Assessment status</td>
+                    <td>PENDING, IN_PROGRESS, COMPLETED, CLOSED, OPEN</td>
+                </tr>
+                <tr>
+                    <td><strong>notes</strong></td>
+                    <td>String (Optional)</td>
+                    <td>Additional assessment notes</td>
+                    <td>"Updated assessment - more damage found"</td>
+                </tr>
+            </table>
+
+            <h3>API Endpoints Summary</h3>
+            <table>
+                <tr>
+                    <th>Operation</th>
+                    <th>HTTP Method</th>
+                    <th>Endpoint</th>
+                    <th>Status Code</th>
+                    <th>Response</th>
+                </tr>
+                <tr>
+                    <td><strong>Fetch All</strong></td>
+                    <td>GET</td>
+                    <td>/api/assessments</td>
+                    <td>200 OK</td>
+                    <td>List<AssessmentResponse></td>
+                </tr>
+                <tr>
+                    <td><strong>Fetch by ID</strong></td>
+                    <td>GET</td>
+                    <td>/api/assessments/{id}</td>
+                    <td>200 OK</td>
+                    <td>AssessmentResponse</td>
+                </tr>
+                <tr>
+                    <td><strong>Fetch by Claim ID</strong></td>
+                    <td>GET</td>
+                    <td>/api/assessments/claim/{claimId}</td>
+                    <td>200 OK</td>
+                    <td>List<AssessmentResponse></td>
+                </tr>
+                <tr>
+                    <td><strong>Fetch by Status</strong></td>
+                    <td>GET</td>
+                    <td>/api/assessments/status/{status}</td>
+                    <td>200 OK</td>
+                    <td>List<AssessmentResponse></td>
+                </tr>
+                <tr>
+                    <td><strong>Create</strong></td>
+                    <td>POST</td>
+                    <td>/api/assessments</td>
+                    <td>201 CREATED</td>
+                    <td>AssessmentResponse</td>
+                </tr>
+                <tr>
+                    <td><strong>Update</strong></td>
+                    <td>PUT</td>
+                    <td>/api/assessments/{id}</td>
+                    <td>200 OK</td>
+                    <td>AssessmentResponse</td>
+                </tr>
+                <tr>
+                    <td><strong>Delete</strong></td>
+                    <td>DELETE</td>
+                    <td>/api/assessments/{id}</td>
+                    <td>200 OK</td>
+                    <td>Success message</td>
+                </tr>
+                <tr>
+                    <td><strong>Get Total Loss</strong></td>
+                    <td>GET</td>
+                    <td>/api/assessments/claim/{claimId}/total-loss</td>
+                    <td>200 OK</td>
+                    <td>BigDecimal</td>
+                </tr>
+            </table>
+
+            <h3>Error Handling</h3>
+            <table>
+                <tr>
+                    <th>Error Scenario</th>
+                    <th>HTTP Status</th>
+                    <th>Cause</th>
+                </tr>
+                <tr>
+                    <td>Assessment not found</td>
+                    <td>404 Not Found</td>
+                    <td>ID doesn't exist in database</td>
+                </tr>
+                <tr>
+                    <td>Invalid request data</td>
+                    <td>400 Bad Request</td>
+                    <td>Missing required fields or invalid format</td>
+                </tr>
+                <tr>
+                    <td>Unauthorized access</td>
+                    <td>401 Unauthorized</td>
+                    <td>Missing or invalid JWT token</td>
+                </tr>
+                <tr>
+                    <td>Database error</td>
+                    <td>500 Internal Server Error</td>
+                    <td>Database connection or query failure</td>
+                </tr>
+                <tr>
+                    <td>Validation error</td>
+                    <td>400 Bad Request</td>
+                    <td>estimatedLoss < 0, invalid date, etc.</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- AUTHENTICATION FLOW SECTION -->
+        <div id="auth-flow" class="section">
+            <h2>🔐 Authentication & JWT Flow</h2>
+
+            <h3>Complete Authentication Sequence</h3>
+            <div class="mermaid">
+                graph TD
+                    A["👤 User Login Page<br/>LoginPage.tsx"] -->|Types username/email + password| B["Click Login Button"]
+                    B -->|POST /api/auth/login<br/>Body: username, password| C["🚪 API Gateway<br/>Port 8080"]
+                    C -->|Routes to| D["AuthController<br/>API Gateway"]
+                    
+                    D -->|Calls| E["AuthService<br/>.login"]
+                    E -->|Query by username OR email| F["UsersRepository<br/>findByUsernameOrEmail"]
+                    
+                    F -->|Queries| G["(📋 Gateway Database<br/>SELECT FROM user<br/>WHERE username='john' OR email='john@mail.com')"]
+                    G -->|Returns| H["User Entity<br/>id, username, email, password_hash, role"]
+                    
+                    H -->|Check if enabled| I{"Account<br/>Enabled?"}
+                    I -->|❌ No| J["🚨 401 Unauthorized<br/>Account Disabled"]
+                    I -->|✅ Yes| K["BCrypt Password<br/>Verification"]
+                    
+                    K -->|Compare passwords| L{"Password<br/>Match?"}
+                    L -->|❌ No| M["🚨 401 Unauthorized<br/>Invalid Credentials"]
+                    L -->|✅ Yes| N["Log Success in Audit"]
+                    
+                    N -->|Generate JWT Token| O["JwtService<br/>.generateToken"]
+                    O -->|Build JWT with| P["Claims: username, role, userId<br/>HMAC-SHA256 signature"]
+                    
+                    P -->|Create Response| Q["AuthResponseDTO<br/>accessToken, username, role, etc"]
+                    Q -->|HTTP 200| R["Frontend Receives Token"]
+                    
+                    R -->|Store in| S["localStorage<br/>key: accessToken"]
+                    S -->|Every API Call| T["Include Header<br/>Authorization: Bearer eyJ..."]
+                    T -->|Sent to| U["🚪 API Gateway<br/>JwtAuthManager"]
+                    U -->|Validates| V{"Token<br/>Valid?"}
+                    V -->|✅ Yes| W["Extract Claims<br/>username, role, userId"]
+                    V -->|❌ No| X["401 Unauthorized"]
+                    W -->|Attach to| Y["Request Context<br/>SecurityContext"]
+                    Y -->|Route to| Z["Target Microservice<br/>With Auth Info"]
+                    
+                    style A fill:#c8e6c9
+                    style B fill:#fff9c4
+                    style C fill:#ffecb3
+                    style D fill:#bbdefb
+                    style E fill:#b3e5fc
+                    style F fill:#81d4fa
+                    style G fill:#e0f2f1
+                    style H fill:#b2dfdb
+                    style I fill:#f48fb1
+                    style J fill:#ffcdd2
+                    style K fill:#f8bbd0
+                    style L fill:#f48fb1
+                    style M fill:#ffcdd2
+                    style N fill:#c8e6c9
+                    style O fill:#ce93d8
+                    style P fill:#ba68c8
+                    style Q fill:#7e57c2
+                    style R fill:#5e35b1
+                    style S fill:#512da8
+                    style T fill:#512da8
+                    style U fill:#5e35b1
+                    style V fill:#7e57c2
+                    style W fill:#9575cd
+                    style X fill:#ffcdd2
+                    style Y fill:#c8e6c9
+                    style Z fill:#bbdefb
+            </div>
+
+            <h3>Step-by-Step Authentication Process</h3>
+            
+            <div class="step-container">
+                <!-- STEP 1 -->
+                <div class="auth-step">
+                    <div class="step-header">
+                        <div class="step-number">1</div>
+                        <div class="step-title">
+                            <h4>User Opens Login Page</h4>
+                            <p>Frontend (LoginPage.tsx)</p>
+                        </div>
+                    </div>
+                    <div class="step-content">
+                        User enters their username/email and password in the login form and clicks the "Login" button.
+                        <div class="key-point">
+                            <strong>Example:</strong> Username: "john" OR Email: "john@example.com" | Password: "SecurePass123"
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-arrow">⬇️</div>
+
+                <!-- STEP 2 -->
+                <div class="auth-step">
+                    <div class="step-header">
+                        <div class="step-number">2</div>
+                        <div class="step-title">
+                            <h4>Send Login Request to API Gateway</h4>
+                            <p>HTTP POST to /api/auth/login</p>
+                        </div>
+                    </div>
+                    <div class="step-content">
+                        <strong>Request Details:</strong>
+                        <div class="step-code">
+POST /api/auth/login HTTP/1.1
+Host: localhost:8080
+Content-Type: application/json
+
+{
+  "username": "john",
+  "password": "SecurePass123"
+}
+                        </div>
+                        <div class="info-badge">HTTP Method: POST</div>
+                        <div class="info-badge">Port: 8080</div>
+                        <div class="info-badge">Endpoint: /api/auth/login</div>
+                    </div>
+                </div>
+
+                <div class="step-arrow">⬇️</div>
+
+                <!-- STEP 3 -->
+                <div class="auth-step">
+                    <div class="step-header">
+                        <div class="step-number">3</div>
+                        <div class="step-title">
+                            <h4>API Gateway Receives Request</h4>
+                            <p>AuthController processes login</p>
+                        </div>
+                    </div>
+                    <div class="step-content">
+                        The API Gateway AuthController:
+                        <ul>
+                            <li>Receives the login request at /api/auth/login</li>
+                            <li>Validates the request format (username & password required)</li>
+                            <li>Calls AuthService.login()</li>
+                            <li>Uses bounded-elastic thread pool (non-blocking)</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="step-arrow">⬇️</div>
+
+                <!-- STEP 4 -->
+                <div class="auth-step">
+                    <div class="step-header">
+                        <div class="step-number">4</div>
+                        <div class="step-title">
+                            <h4>Find User in Database</h4>
+                            <p>UsersRepository query by username OR email</p>
+                        </div>
+                    </div>
+                    <div class="step-content">
+                        AuthService calls UsersRepository to find the user:
+                        <div class="step-code">
+SELECT * FROM user 
+WHERE username = 'john' OR email = 'john@example.com'
+                        </div>
+                        <div class="key-point">
+                            <strong>Result:</strong> User entity found with id=1, username="john", email="john@example.com", role="ROLE_CUSTOMER", enabled=true
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-arrow">⬇️</div>
+
+                <!-- STEP 5 -->
+                <div class="auth-step">
+                    <div class="step-header">
+                        <div class="step-number">5</div>
+                        <div class="step-title">
+                            <h4>Check if Account is Enabled</h4>
+                            <p>Verify user account status</p>
+                        </div>
+                    </div>
+                    <div class="step-content">
+                        Check if user account is active:
+                        <ul>
+                            <li><strong>enabled = true:</strong> Account is active, continue</li>
+                            <li><strong>enabled = false:</strong> Account is disabled, reject login</li>
+                        </ul>
+                        <div class="key-point" style="border-left: 4px solid #4caf50; background: #f1f8e9; color: #2e7d32;">
+                            <span class="success-indicator">✅ ACCOUNT ACTIVE:</span> enabled = true, proceed to password check
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-arrow">⬇️</div>
+
+                <!-- STEP 6 -->
+                <div class="auth-step">
+                    <div class="step-header">
+                        <div class="step-number">6</div>
+                        <div class="step-title">
+                            <h4>Verify Password with BCrypt</h4>
+                            <p>Compare user input with stored hash</p>
+                        </div>
+                    </div>
+                    <div class="step-content">
+                        The system compares passwords using BCrypt:
+                        <ul>
+                            <li><strong>User entered:</strong> "SecurePass123" (plain text)</li>
+                            <li><strong>Database stored:</strong> "$2a$10$dXJ3...encrypted..." (BCrypt hash)</li>
+                            <li><strong>BCryptPasswordEncoder.matches():</strong> Hashes input and compares</li>
+                        </ul>
+                        <div class="key-point" style="border-left: 4px solid #4caf50; background: #f1f8e9; color: #2e7d32;">
+                            <span class="success-indicator">✅ SUCCESS:</span> Passwords match! Continue to token generation.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-arrow">⬇️</div>
+
+                <!-- STEP 7 -->
+                <div class="auth-step">
+                    <div class="step-header">
+                        <div class="step-number">7</div>
+                        <div class="step-title">
+                            <h4>Log Authentication Success</h4>
+                            <p>Record in audit log</p>
+                        </div>
+                    </div>
+                    <div class="step-content">
+                        AuthService logs the successful login:
+                        <ul>
+                            <li><strong>Action:</strong> "LOGIN_SUCCESS"</li>
+                            <li><strong>Username:</strong> "john"</li>
+                            <li><strong>Resource:</strong> "/api/auth/login"</li>
+                            <li><strong>Timestamp:</strong> Current time</li>
+                            <li><strong>Metadata:</strong> null (success has no error details)</li>
+                        </ul>
+                        <div class="key-point">
+                            Audit logs help track user access and detect suspicious activities
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-arrow">⬇️</div>
+
+                <!-- STEP 8 -->
+                <div class="auth-step">
+                    <div class="step-header">
+                        <div class="step-number">8</div>
+                        <div class="step-title">
+                            <h4>Generate JWT Token</h4>
+                            <p>Create secure access token</p>
+                        </div>
+                    </div>
+                    <div class="step-content">
+                        JwtService.generateToken() creates a JWT with:
+                        <div class="step-code">
+Header:
+{
+  "alg": "HS256",
+  "typ": "JWT"
+}
+
+Payload (Claims):
+{
+  "sub": "john",
+  "username": "john",
+  "userId": 1,
+  "role": "ROLE_CUSTOMER",
+  "iat": 1715500200,
+  "exp": 1715586600
+}
+
+Signature:
+HMAC-SHA256(header.payload, jwt.secret)
+                        </div>
+                        <div class="key-point">
+                            <strong>Token expires in:</strong> Default 24 hours (configurable)
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-arrow">⬇️</div>
+
+                <!-- STEP 9 -->
+                <div class="auth-step completed">
+                    <div class="step-header">
+                        <div class="step-number">9</div>
+                        <div class="step-title">
+                            <h4>Build & Return Response</h4>
+                            <p>HTTP 200 with AuthResponseDTO</p>
+                        </div>
+                    </div>
+                    <div class="step-content">
+                        <strong>Response from API Gateway:</strong>
+                        <div class="step-code">
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "tokenType": "Bearer",
+  "expiresIn": 86400,
+  "username": "john",
+  "name": "John Doe",
+  "role": "ROLE_CUSTOMER",
+  "phone": "+1-555-0123"
+}
+                        </div>
+                        <div class="key-point" style="border-left: 4px solid #4caf50; background: #f1f8e9; color: #2e7d32;">
+                            <span class="success-indicator">✅ AUTHENTICATION SUCCESSFUL!</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-arrow">⬇️</div>
+
+                <!-- STEP 10 -->
+                <div class="auth-step">
+                    <div class="step-header">
+                        <div class="step-number">10</div>
+                        <div class="step-title">
+                            <h4>Store Token in Browser</h4>
+                            <p>Frontend saves accessToken locally</p>
+                        </div>
+                    </div>
+                    <div class="step-content">
+                        The frontend (AuthContext.tsx) stores the token:
+                        <div class="step-code">
+// Store in localStorage
+localStorage.setItem('accessToken', response.accessToken);
+localStorage.setItem('username', response.username);
+localStorage.setItem('role', 'CUSTOMER'); // Strip ROLE_ prefix
+localStorage.setItem('userId', extractFromJwt(accessToken).userId);
+
+// Update React context state
+setIsAuthenticated(true);
+setUsername('john');
+setRole('CUSTOMER');
+setUserId(1);
+                        </div>
+                        <div class="key-point">
+                            localStorage persists across browser sessions. Token is automatically included in all API requests.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-arrow">⬇️</div>
+
+                <!-- STEP 11 -->
+                <div class="auth-step">
+                    <div class="step-header">
+                        <div class="step-number">11</div>
+                        <div class="step-title">
+                            <h4>Use Token for API Calls</h4>
+                            <p>Include accessToken in Authorization header</p>
+                        </div>
+                    </div>
+                    <div class="step-content">
+                        From now on, every API request includes the token via Axios interceptor:
+                        <div class="step-code">
+GET /api/fnol/claims HTTP/1.1
+Host: localhost:8080
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+Content-Type: application/json
+                        </div>
+                        <div class="info-badge">Header: Authorization</div>
+                        <div class="info-badge">Format: Bearer {accessToken}</div>
+                        <div class="info-badge">Added by: axiosConfig.ts interceptor</div>
+                    </div>
+                </div>
+
+                <div class="step-arrow">⬇️</div>
+
+                <!-- STEP 12 -->
+                <div class="auth-step">
+                    <div class="step-header">
+                        <div class="step-number">12</div>
+                        <div class="step-title">
+                            <h4>Validate Token on Each Request</h4>
+                            <p>API Gateway checks token validity</p>
+                        </div>
+                    </div>
+                    <div class="step-content">
+                        The API Gateway (JwtAuthManager) validates:
+                        <ul>
+                            <li><strong>✓ Token signature:</strong> HMAC-SHA256 matches with jwt.secret</li>
+                            <li><strong>✓ Token expiry:</strong> exp claim is not in the past</li>
+                            <li><strong>✓ Token format:</strong> Valid JWT structure (3 base64 parts)</li>
+                            <li><strong>✓ Extract claims:</strong> username, role, userId</li>
+                        </ul>
+                        <div class="key-point" style="border-left: 4px solid #4caf50; background: #f1f8e9; color: #2e7d32;">
+                            <span class="success-indicator">✅ VALID TOKEN:</span> JwtAuthManager creates Authentication object
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-arrow">⬇️</div>
+
+                <!-- STEP 13 -->
+                <div class="auth-step completed">
+                    <div class="step-header">
+                        <div class="step-number">13</div>
+                        <div class="step-title">
+                            <h4>Route to Target Microservice</h4>
+                            <p>Authenticated request reaches service</p>
+                        </div>
+                    </div>
+                    <div class="step-content">
+                        The target microservice (e.g., FNOL Service) receives the request with:
+                        <ul>
+                            <li>User information from JWT claims</li>
+                            <li>User role/permissions: ROLE_CUSTOMER or ROLE_ADMIN</li>
+                            <li>User ID: 1</li>
+                            <li>Username: "john"</li>
+                        </ul>
+                        <div class="key-point" style="border-left: 4px solid #4caf50; background: #f1f8e9; color: #2e7d32;">
+                            <span class="success-indicator">✅ REQUEST PROCESSED:</span> Service handles the authenticated request with user context
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h3>JWT Token Anatomy</h3>
+            <table>
+                <tr>
+                    <th>Part</th>
+                    <th>Description</th>
+                    <th>Example</th>
+                </tr>
+                <tr>
+                    <td><strong>Header</strong></td>
+                    <td>Algorithm & Token Type</td>
+                    <td>{"alg":"HS512","typ":"JWT"}</td>
+                </tr>
+                <tr>
+                    <td><strong>Payload</strong></td>
+                    <td>Claims (user data)</td>
+                    <td>{"sub":"john","roles":["ROLE_CLIENT"],"clientId":42}</td>
+                </tr>
+                <tr>
+                    <td><strong>Signature</strong></td>
+                    <td>HMAC-SHA512 hash</td>
+                    <td>HMAC-SHA512(base64header.base64payload, secret)</td>
+                </tr>
+                <tr>
+                    <td><strong>Format</strong></td>
+                    <td>Three base64 parts</td>
+                    <td>header.payload.signature</td>
+                </tr>
+                <tr>
+                    <td><strong>Encoded Example</strong></td>
+                    <td>Full JWT Token</td>
+                    <td>eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJqb2huIiwicm9sZXMiOlsiUk9MRV9DTElFTlQiXSwiY2xpZW50SWQiOjQyfQ.xyz...</td>
+                </tr>
+            </table>
+
+            <h3>Token Validation on Subsequent Requests</h3>
+            <table>
+                <tr>
+                    <th>Step</th>
+                    <th>Component</th>
+                    <th>Action</th>
+                </tr>
+                <tr>
+                    <td><strong>1</strong></td>
+                    <td>Frontend</td>
+                    <td>Includes token in Authorization header</td>
+                </tr>
+                <tr>
+                    <td><strong>2</strong></td>
+                    <td>API Gateway</td>
+                    <td>JwtTokenFilter intercepts request</td>
+                </tr>
+                <tr>
+                    <td><strong>3</strong></td>
+                    <td>JwtTokenUtil</td>
+                    <td>Validates token signature with jwt.secret</td>
+                </tr>
+                <tr>
+                    <td><strong>4</strong></td>
+                    <td>JwtTokenUtil</td>
+                    <td>Checks expiry (exp claim vs current time)</td>
+                </tr>
+                <tr>
+                    <td><strong>5</strong></td>
+                    <td>JwtTokenUtil</td>
+                    <td>Extracts claims: userid, roles, clientId</td>
+                </tr>
+                <tr>
+                    <td><strong>6</strong></td>
+                    <td>JwtTokenFilter</td>
+                    <td>Creates Authentication object</td>
+                </tr>
+                <tr>
+                    <td><strong>7</strong></td>
+                    <td>SecurityContext</td>
+                    <td>Sets authenticated user in context</td>
+                </tr>
+                <tr>
+                    <td><strong>8</strong></td>
+                    <td>Target Service</td>
+                    <td>Receives request with user info available</td>
+                </tr>
+            </table>
+
+            <h3>Authentication Configuration</h3>
+            <table>
+                <tr>
+                    <th>Property</th>
+                    <th>Value</th>
+                    <th>Purpose</th>
+                </tr>
+                <tr>
+                    <td><strong>jwt.secret</strong></td>
+                    <td>Configured in application.properties</td>
+                    <td>HMAC signing key for JWT (keep secret!)</td>
+                </tr>
+                <tr>
+                    <td><strong>jwt.expiration</strong></td>
+                    <td>86400000 ms (24 hours)</td>
+                    <td>Token validity period</td>
+                </tr>
+                <tr>
+                    <td><strong>spring.jpa.hibernate.ddl-auto</strong></td>
+                    <td>update/validate</td>
+                    <td>Database schema management</td>
+                </tr>
+                <tr>
+                    <td><strong>Auth Endpoint</strong></td>
+                    <td>/api/auth/login</td>
+                    <td>Public authentication endpoint</td>
+                </tr>
+                <tr>
+                    <td><strong>Register Endpoint</strong></td>
+                    <td>/api/auth/register</td>
+                    <td>User registration endpoint</td>
+                </tr>
+                <tr>
+                    <td><strong>Token Storage</strong></td>
+                    <td>localStorage["accessToken"]</td>
+                    <td>Frontend persistent storage</td>
+                </tr>
+            </table>
+
+            <h3>Security Features</h3>
+            <div class="features-grid">
+                <div class="feature-item">
+                    <div class="feature-icon">🔒</div>
+                    <div class="feature-text">
+                        <h4>BCrypt Password Hashing</h4>
+                        <p>Passwords salted and hashed with BCrypt algorithm</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🔐</div>
+                    <div class="feature-text">
+                        <h4>JWT Signing</h4>
+                        <p>HMAC-SHA512 signature prevents tampering</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">⏰</div>
+                    <div class="feature-text">
+                        <h4>Token Expiry</h4>
+                        <p>Tokens expire after 5 hours for security</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🔄</div>
+                    <div class="feature-text">
+                        <h4>Refresh Tokens</h4>
+                        <p>Get new tokens without re-authentication</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">👥</div>
+                    <div class="feature-text">
+                        <h4>Role-Based Access</h4>
+                        <p>Different tokens for CLIENT and STAFF roles</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🛡️</div>
+                    <div class="feature-text">
+                        <h4>Stateless Auth</h4>
+                        <p>No server-side session storage needed</p>
+                    </div>
+                </div>
+            </div>
+
+            <h3>Error Scenarios</h3>
+            <table>
+                <tr>
+                    <th>Scenario</th>
+                    <th>HTTP Status</th>
+                    <th>Response</th>
+                    <th>Audit Log Action</th>
+                </tr>
+                <tr>
+                    <td>User not found</td>
+                    <td>401 Unauthorized</td>
+                    <td>{"error":"Invalid username or password"}</td>
+                    <td>LOGIN_FAILED (user not found)</td>
+                </tr>
+                <tr>
+                    <td>Invalid password</td>
+                    <td>401 Unauthorized</td>
+                    <td>{"error":"Invalid username or password"}</td>
+                    <td>LOGIN_FAILED (wrong password)</td>
+                </tr>
+                <tr>
+                    <td>Account disabled</td>
+                    <td>401 Unauthorized</td>
+                    <td>{"error":"Account is disabled"}</td>
+                    <td>LOGIN_FAILED (account disabled)</td>
+                </tr>
+                <tr>
+                    <td>Missing authorization header</td>
+                    <td>401 Unauthorized</td>
+                    <td>Mono.empty()</td>
+                    <td>API_ACCESS_DENIED (no token)</td>
+                </tr>
+                <tr>
+                    <td>Invalid/tampered token</td>
+                    <td>401 Unauthorized</td>
+                    <td>Mono.empty()</td>
+                    <td>API_ACCESS_DENIED (invalid token)</td>
+                </tr>
+                <tr>
+                    <td>Token expired</td>
+                    <td>401 Unauthorized</td>
+                    <td>Frontend redirects to /login</td>
+                    <td>API_ACCESS_DENIED (expired token)</td>
+                </tr>
+                <tr>
+                    <td>Insufficient permissions</td>
+                    <td>403 Forbidden</td>
+                    <td>{"error":"Access denied"}</td>
+                    <td>API_ACCESS_DENIED (no role)</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- INTERACTIONS SECTION -->
+        <div id="interactions" class="section">
+            <h2>🔄 Component Interactions</h2>
+
+            <h3>Service Communication Matrix</h3>
+            <table>
+                <tr>
+                    <th>Source Service</th>
+                    <th>Target Service</th>
+                    <th>Communication Type</th>
+                    <th>Purpose</th>
+                </tr>
+                <tr>
+                    <td><strong>Frontend</strong></td>
+                    <td>API Gateway</td>
+                    <td>REST/HTTP</td>
+                    <td>Route all API requests</td>
+                </tr>
+                <tr>
+                    <td><strong>API Gateway</strong></td>
+                    <td>All Services</td>
+                    <td>Load Balancing</td>
+                    <td>Distribute requests</td>
+                </tr>
+                <tr>
+                    <td><strong>All Services</strong></td>
+                    <td>Eureka Server</td>
+                    <td>Registration/Discovery</td>
+                    <td>Service discovery & health checks</td>
+                </tr>
+                <tr>
+                    <td><strong>FNOL Service</strong></td>
+                    <td>Policy Service</td>
+                    <td>REST (Synchronous)</td>
+                    <td>Validate policy coverage</td>
+                </tr>
+                <tr>
+                    <td><strong>FNOL Service</strong></td>
+                    <td>File Storage</td>
+                    <td>Direct I/O</td>
+                    <td>Store claim documents</td>
+                </tr>
+                <tr>
+                    <td><strong>Assessment Service</strong></td>
+                    <td>Database</td>
+                    <td>Direct I/O</td>
+                    <td>Fetch & store assessment data</td>
+                </tr>
+                <tr>
+                    <td><strong>Fraud Service</strong></td>
+                    <td>Policy Service</td>
+                    <td>REST (Synchronous)</td>
+                    <td>Cross-check fraud rules</td>
+                </tr>
+                <tr>
+                    <td><strong>Adjudication Service</strong></td>
+                    <td>Assessment Service</td>
+                    <td>REST (Synchronous)</td>
+                    <td>Get assessment details</td>
+                </tr>
+                <tr>
+                    <td><strong>Settlement Service</strong></td>
+                    <td>Adjudication Service</td>
+                    <td>REST (Synchronous)</td>
+                    <td>Get approval details</td>
+                </tr>
+                <tr>
+                    <td><strong>Notification Service</strong></td>
+                    <td>Message Queue</td>
+                    <td>Event Subscribe</td>
+                    <td>Listen to claim events</td>
+                </tr>
+                <tr>
+                    <td><strong>Analytics Service</strong></td>
+                    <td>Message Queue</td>
+                    <td>Event Subscribe</td>
+                    <td>Collect metrics</td>
+                </tr>
+                <tr>
+                    <td><strong>All Services</strong></td>
+                    <td>Message Queue</td>
+                    <td>Event Publish</td>
+                    <td>Publish domain events</td>
+                </tr>
+            </table>
+
+            <h3>Communication Patterns</h3>
+            <div style="margin: 20px 0;">
+                <h4 style="color: #667eea; margin: 15px 0;">Synchronous Communication (REST)</h4>
+                <p>Used when immediate response is needed:</p>
+                <ul style="margin-left: 20px; margin-top: 10px;">
+                    <li>Frontend ↔ API Gateway</li>
+                    <li>FNOL Service → Policy Service</li>
+                    <li>Fraud Service → Policy Service</li>
+                    <li>Adjudication Service → Assessment Service</li>
+                    <li>Settlement Service → Adjudication Service</li>
+                </ul>
+            </div>
+
+            <div style="margin: 20px 0;">
+                <h4 style="color: #667eea; margin: 15px 0;">Asynchronous Communication (Events)</h4>
+                <p>Used for loose coupling and eventual consistency:</p>
+                <ul style="margin-left: 20px; margin-top: 10px;">
+                    <li>Services → Message Queue (Publish)</li>
+                    <li>Message Queue → Notification Service (Subscribe)</li>
+                    <li>Message Queue → Analytics Service (Subscribe)</li>
+                    <li>Message Queue → Fraud Service (Subscribe)</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- REQUEST FLOW SECTION -->
+        <div id="request-flow" class="section">
+            <h2>🔀 Request Flow Example: Submit Claim</h2>
+
+            <h3>Step-by-Step Execution</h3>
+            <div class="flow-box">
+1. USER ACTION (Frontend)
+   ├─ User fills claim form with:
+   │  ├─ Incident details
+   │  ├─ Policy information
+   │  ├─ Supporting documents
+   │  └─ Personal information
+   └─ Clicks "Submit Claim" button
+
+2. API REQUEST (Frontend → API Gateway)
+   ├─ HTTP Method: POST
+   ├─ Endpoint: /api/claims
+   ├─ Headers:
+   │  ├─ Authorization: Bearer {JWT_TOKEN}
+   │  ├─ Content-Type: multipart/form-data
+   │  └─ X-Request-ID: {trace-id}
+   └─ Body: FormData with files
+
+3. GATEWAY PROCESSING (API Gateway)
+   ├─ Validates JWT token
+   ├─ Checks request format & size limits
+   ├─ Verifies CORS policies
+   ├─ Looks up "fnol-service" in Eureka registry
+   ├─ Applies rate limiting
+   └─ Routes to FNOL Service instance
+
+4. FNOL SERVICE PROCESSING
+   ├─ Receives claim request
+   ├─ Validates claim data schema
+   ├─ Generates unique Claim ID
+   ├─ Stores claim metadata in database
+   ├─ Uploads documents to file storage
+   │  └─ uploads/claims/{claimId}/
+   ├─ Publishes "ClaimCreated" event
+   └─ Returns claim ID to client
+
+5. EVENT PROCESSING (Async)
+   ├─ Analytics Service:
+   │  ├─ Subscribes to "ClaimCreated" event
+   │  ├─ Records claim in metrics database
+   │  └─ Updates dashboard statistics
+   │
+   ├─ Policy Service (via REST call):
+   │  ├─ Fetches policy details
+   │  ├─ Validates policy is active
+   │  ├─ Checks coverage limits
+   │  └─ Updates claim status
+   │
+   └─ Fraud Service:
+       ├─ Subscribes to "ClaimCreated" event
+       ├─ Runs initial fraud analysis
+       ├─ Calculates risk score
+       └─ Flags if high risk
+
+6. RESPONSE TO USER
+   ├─ HTTP Status: 201 Created
+   ├─ Response Body:
+   │  ├─ claimId: "CLM-2026-051201"
+   │  ├─ status: "SUBMITTED"
+   │  ├─ timestamp: "2026-05-12T10:30:00Z"
+   │  └─ trackingUrl: "/claims/CLM-2026-051201"
+   └─ Frontend displays confirmation & tracking info
+            </div>
+
+            <h3>Error Handling Flow</h3>
+            <table>
+                <tr>
+                    <th>Scenario</th>
+                    <th>Error Point</th>
+                    <th>Response</th>
+                    <th>User Action</th>
+                </tr>
+                <tr>
+                    <td>Invalid JWT Token</td>
+                    <td>API Gateway</td>
+                    <td>401 Unauthorized</td>
+                    <td>Re-login</td>
+                </tr>
+                <tr>
+                    <td>Invalid claim data</td>
+                    <td>FNOL Service</td>
+                    <td>400 Bad Request</td>
+                    <td>Correct & resubmit</td>
+                </tr>
+                <tr>
+                    <td>Policy not found</td>
+                    <td>Policy Service</td>
+                    <td>404 Not Found</td>
+                    <td>Verify policy number</td>
+                </tr>
+                <tr>
+                    <td>File too large</td>
+                    <td>FNOL Service</td>
+                    <td>413 Payload Too Large</td>
+                    <td>Reduce file size</td>
+                </tr>
+                <tr>
+                    <td>Service unavailable</td>
+                    <td>FNOL Service</td>
+                    <td>503 Service Unavailable</td>
+                    <td>Retry later</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- TECHNOLOGY SECTION -->
+        <div id="technology" class="section">
+            <h2>⚙️ Technology Stack</h2>
+
+            <h3>Backend Technologies</h3>
+            <div class="tech-grid">
+                <div class="tech-item">
+                    <h4>🔧 Core Framework</h4>
+                    <p><strong>Spring Boot</strong> - Rapid application development with minimal configuration</p>
+                </div>
+                <div class="tech-item">
+                    <h4>🏗️ Microservices</h4>
+                    <p><strong>Spring Cloud</strong> - Distributed systems patterns and tools</p>
+                </div>
+                <div class="tech-item">
+                    <h4>🔍 Service Discovery</h4>
+                    <p><strong>Netflix Eureka</strong> - Service registration and dynamic discovery</p>
+                </div>
+                <div class="tech-item">
+                    <h4>🚪 API Gateway</h4>
+                    <p><strong>Spring Cloud Gateway</strong> - Request routing and load balancing</p>
+                </div>
+                <div class="tech-item">
+                    <h4>📨 Messaging</h4>
+                    <p><strong>RabbitMQ / Apache Kafka</strong> - Asynchronous event processing</p>
+                </div>
+                <div class="tech-item">
+                    <h4>💾 Databases</h4>
+                    <p><strong>PostgreSQL, MySQL, H2</strong> - Relational data persistence</p>
+                </div>
+            </div>
+
+            <h3>Frontend Technologies</h3>
+            <div class="tech-grid">
+                <div class="tech-item">
+                    <h4>⚛️ UI Library</h4>
+                    <p><strong>React</strong> - Component-based UI development</p>
+                </div>
+                <div class="tech-item">
+                    <h4>🔤 Type Safety</h4>
+                    <p><strong>TypeScript</strong> - Static typing for JavaScript</p>
+                </div>
+                <div class="tech-item">
+                    <h4>🌐 HTTP Client</h4>
+                    <p><strong>Axios</strong> - Promise-based HTTP requests</p>
+                </div>
+                <div class="tech-item">
+                    <h4>💅 Styling</h4>
+                    <p><strong>CSS/SCSS</strong> - Responsive design</p>
+                </div>
+                <div class="tech-item">
+                    <h4>✅ Testing</h4>
+                    <p><strong>Jest/React Testing Library</strong> - Unit and integration tests</p>
+                </div>
+                <div class="tech-item">
+                    <h4>📦 Build Tool</h4>
+                    <p><strong>Webpack/npm</strong> - Module bundling</p>
+                </div>
+            </div>
+
+            <h3>Build & Deployment</h3>
+            <div class="tech-grid">
+                <div class="tech-item">
+                    <h4>🔨 Build Tool</h4>
+                    <p><strong>Maven</strong> - Project build and dependency management</p>
+                </div>
+                <div class="tech-item">
+                    <h4>🐳 Containerization</h4>
+                    <p><strong>Docker</strong> - Container images for services</p>
+                </div>
+                <div class="tech-item">
+                    <h4>📋 Orchestration</h4>
+                    <p><strong>Docker Compose / Kubernetes</strong> - Container orchestration</p>
+                </div>
+                <div class="tech-item">
+                    <h4>📝 CI/CD</h4>
+                    <p><strong>Jenkins / GitLab CI</strong> - Continuous integration</p>
+                </div>
+                <div class="tech-item">
+                    <h4>📊 Monitoring</h4>
+                    <p><strong>Prometheus / Grafana</strong> - Metrics and visualization</p>
+                </div>
+                <div class="tech-item">
+                    <h4>📋 Logging</h4>
+                    <p><strong>ELK Stack</strong> - Centralized logging</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- PORT MAPPING SECTION -->
+        <div id="ports" class="section">
+            <h2>🔌 Port Mapping & Configuration</h2>
+
+            <h3>Service Ports</h3>
+            <table>
+                <tr>
+                    <th>Service</th>
+                    <th>Port</th>
+                    <th>Protocol</th>
+                    <th>Description</th>
+                </tr>
+                <tr>
+                    <td>Frontend Application</td>
+                    <td><span class="port-highlight">3000</span></td>
+                    <td>HTTP</td>
+                    <td>React UI, accessible from browser</td>
+                </tr>
+                <tr>
+                    <td>API Gateway</td>
+                    <td><span class="port-highlight">8080</span></td>
+                    <td>HTTP/REST</td>
+                    <td>Single entry point for all APIs</td>
+                </tr>
+                <tr>
+                    <td>Eureka Server</td>
+                    <td><span class="port-highlight">8761</span></td>
+                    <td>HTTP</td>
+                    <td>Service registry dashboard</td>
+                </tr>
+                <tr>
+                    <td>Admin Server</td>
+                    <td><span class="port-highlight">8081</span></td>
+                    <td>HTTP/REST</td>
+                    <td>System administration</td>
+                </tr>
+                <tr>
+                    <td>FNOL Service</td>
+                    <td><span class="port-highlight">8082</span></td>
+                    <td>HTTP/REST</td>
+                    <td>Claim submission & management</td>
+                </tr>
+                <tr>
+                    <td>Assessment Service</td>
+                    <td><span class="port-highlight">8083</span></td>
+                    <td>HTTP/REST</td>
+                    <td>Claim assessment & analysis</td>
+                </tr>
+                <tr>
+                    <td>Adjudication Service</td>
+                    <td><span class="port-highlight">8084</span></td>
+                    <td>HTTP/REST</td>
+                    <td>Claim approval/denial</td>
+                </tr>
+                <tr>
+                    <td>Settlement Service</td>
+                    <td><span class="port-highlight">8085</span></td>
+                    <td>HTTP/REST</td>
+                    <td>Payment processing</td>
+                </tr>
+                <tr>
+                    <td>Policy Service</td>
+                    <td><span class="port-highlight">8086</span></td>
+                    <td>HTTP/REST</td>
+                    <td>Policy information & validation</td>
+                </tr>
+                <tr>
+                    <td>Notification Service</td>
+                    <td><span class="port-highlight">8087</span></td>
+                    <td>HTTP/REST</td>
+                    <td>Email, SMS, push notifications</td>
+                </tr>
+                <tr>
+                    <td>Analytics Service</td>
+                    <td><span class="port-highlight">8088</span></td>
+                    <td>HTTP/REST</td>
+                    <td>Metrics & analytics dashboard</td>
+                </tr>
+                <tr>
+                    <td>Fraud Service</td>
+                    <td><span class="port-highlight">8089</span></td>
+                    <td>HTTP/REST</td>
+                    <td>Fraud detection & risk analysis</td>
+                </tr>
+            </table>
+
+            <h3>Database Ports</h3>
+            <table>
+                <tr>
+                    <th>Database</th>
+                    <th>Port</th>
+                    <th>Connection String</th>
+                </tr>
+                <tr>
+                    <td>PostgreSQL</td>
+                    <td><span class="port-highlight">5432</span></td>
+                    <td>jdbc:postgresql://localhost:5432/db_name</td>
+                </tr>
+                <tr>
+                    <td>MySQL</td>
+                    <td><span class="port-highlight">3306</span></td>
+                    <td>jdbc:mysql://localhost:3306/db_name</td>
+                </tr>
+                <tr>
+                    <td>H2 (In-Memory)</td>
+                    <td><span class="port-highlight">N/A</span></td>
+                    <td>jdbc:h2:mem:test</td>
+                </tr>
+            </table>
+
+            <h3>Infrastructure Ports</h3>
+            <table>
+                <tr>
+                    <th>Component</th>
+                    <th>Port</th>
+                    <th>Purpose</th>
+                </tr>
+                <tr>
+                    <td>RabbitMQ</td>
+                    <td><span class="port-highlight">5672</span></td>
+                    <td>AMQP message broker</td>
+                </tr>
+                <tr>
+                    <td>RabbitMQ Management</td>
+                    <td><span class="port-highlight">15672</span></td>
+                    <td>Web management dashboard</td>
+                </tr>
+                <tr>
+                    <td>Kafka Broker</td>
+                    <td><span class="port-highlight">9092</span></td>
+                    <td>Kafka message streaming</td>
+                </tr>
+                <tr>
+                    <td>Zookeeper</td>
+                    <td><span class="port-highlight">2181</span></td>
+                    <td>Kafka coordination</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- DEPENDENCIES SECTION -->
+        <div id="dependencies" class="section">
+            <h2>🔗 Service Dependencies</h2>
+
+            <h3>Dependency Graph</h3>
+            <div class="mermaid">
+                graph TD
+                    FNOL["FNOL Service"] -->|depends on| Policy["Policy Service"]
+                    FNOL -->|depends on| Notification["Notification Service"]
+                    
+                    Assessment["Assessment Service"] -->|depends on| FNOL
+                    Assessment -->|depends on| Policy
+                    
+                    Fraud["Fraud Service"] -->|depends on| Policy
+                    Fraud -->|depends on| Assessment
+                    
+                    Adjudication["Adjudication Service"] -->|depends on| Assessment
+                    Adjudication -->|depends on| Fraud
+                    
+                    Settlement["Settlement Service"] -->|depends on| Adjudication
+                    Settlement -->|depends on| Notification
+                    
+                    Analytics["Analytics Service"] -->|depends on| All["All Services<br/>Via Events"]
+                    
+                    Admin["Admin Server"] -->|manages| All
+                    
+                    Gateway["API Gateway"] -->|routes to| All
+                    
+                    Eureka["Eureka Server"] -->|discovers| All
+                    
+                    style FNOL fill:#bbdefb
+                    style Policy fill:#ffe0b2
+                    style Assessment fill:#f8bbd0
+                    style Fraud fill:#ffccbc
+                    style Adjudication fill:#e1bee7
+                    style Settlement fill:#b2dfdb
+                    style Analytics fill:#f0f4c3
+                    style Notification fill:#fff9c4
+                    style Admin fill:#c8e6c9
+                    style Gateway fill:#ffecb3
+                    style Eureka fill:#ffccbc
+            </div>
+
+            <h3>Dependency Details</h3>
+
+            <div class="glossary-item">
+                <strong>FNOL Service</strong> depends on:
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>✅ Policy Service - To validate policy details</li>
+                    <li>✅ Notification Service - To send acknowledgments</li>
+                    <li>✅ File Storage - To store documents</li>
+                </ul>
+            </div>
+
+            <div class="glossary-item">
+                <strong>Assessment Service</strong> depends on:
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>✅ FNOL Service - To get claim details</li>
+                    <li>✅ Policy Service - For policy coverage info</li>
+                    <li>✅ File Storage - To access claim documents</li>
+                </ul>
+            </div>
+
+            <div class="glossary-item">
+                <strong>Fraud Service</strong> depends on:
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>✅ Policy Service - For policy rules</li>
+                    <li>✅ Assessment Service - For claim details</li>
+                    <li>✅ Analytics - For historical patterns</li>
+                </ul>
+            </div>
+
+            <div class="glossary-item">
+                <strong>Adjudication Service</strong> depends on:
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>✅ Assessment Service - For assessment results</li>
+                    <li>✅ Fraud Service - For fraud assessment</li>
+                    <li>✅ Policy Service - For approval limits</li>
+                </ul>
+            </div>
+
+            <div class="glossary-item">
+                <strong>Settlement Service</strong> depends on:
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>✅ Adjudication Service - For approval decision</li>
+                    <li>✅ Notification Service - To send payment confirmations</li>
+                    <li>✅ Payment Gateway - For processing payments</li>
+                </ul>
+            </div>
+
+            <div class="glossary-item">
+                <strong>Notification Service</strong> depends on:
+                <ul style="margin: 8px 0 0 20px;">
+                    <li>✅ Message Queue - To receive events</li>
+                    <li>✅ Email Service - For sending emails</li>
+                    <li>✅ SMS Service - For sending SMS</li>
+                </ul>
+            </div>
+
+            <h3>Startup Order (Recommended)</h3>
+            <ol style="margin-left: 20px; margin-top: 15px; line-height: 2;">
+                <li><strong>Eureka Server</strong> - Register services</li>
+                <li><strong>Message Queue</strong> - RabbitMQ/Kafka</li>
+                <li><strong>Databases</strong> - Initialize schemas</li>
+                <li><strong>Core Services</strong> - Policy, FNOL, etc.</li>
+                <li><strong>Processing Services</strong> - Assessment, Fraud, Adjudication</li>
+                <li><strong>Support Services</strong> - Notification, Analytics</li>
+                <li><strong>API Gateway</strong> - Route requests</li>
+                <li><strong>Admin Server</strong> - Monitor system</li>
+                <li><strong>Frontend</strong> - React UI</li>
+            </ol>
+        </div>
+    </div>
+
+    <footer>
+        <p>ClaimSureX Architecture & Flow Documentation</p>
+        <p style="margin-top: 10px; font-size: 0.9em;">Last Updated: May 12, 2026 | Version 1.0</p>
+    </footer>
+
+    <script>
+        function showTab(tabName) {
+            // Hide all sections
+            const sections = document.querySelectorAll('.section');
+            sections.forEach(section => {
+                section.classList.remove('active');
+            });
+
+            // Remove active class from all buttons
+            const buttons = document.querySelectorAll('.tab-button');
+            buttons.forEach(button => {
+                button.classList.remove('active');
+            });
+
+            // Show selected section
+            const selectedSection = document.getElementById(tabName);
+            if (selectedSection) {
+                selectedSection.classList.add('active');
+            }
+
+            // Mark clicked button as active
+            event.target.classList.add('active');
+
+            // Scroll to top
+            window.scrollTo(0, 0);
+        }
+
+        // Initialize Mermaid
+        mermaid.initialize({ 
+            startOnLoad: true,
+            theme: 'default',
+            securityLevel: 'loose'
+        });
+        mermaid.contentLoaded();
+    </script>
+</body>
+</html>

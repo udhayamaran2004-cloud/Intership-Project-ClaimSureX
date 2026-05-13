@@ -1,0 +1,74 @@
+sequenceDiagram
+    autonumber
+
+    participant Frontend as Frontend UI
+    participant Gateway as API Gateway
+    participant Eureka as Eureka Server
+    participant FNOL as FNOL Service
+    participant Policy as Policy Service
+    participant Assessment as Assessment Service
+    participant Fraud as Fraud Checks Service
+    participant Adjudication as Claim Adjudication Service
+    participant Settlement as Settlement Payment Service
+    participant Notification as Notification Service
+    participant Analytics as Analytics Service
+    participant Admin as Admin Server
+
+    %% User interaction with gateway
+    Frontend->>Gateway: POST /api/fnol/claims (file claim)
+    Gateway->>Eureka: Service discovery
+    Gateway->>FNOL: POST /api/fnol/claims
+
+    %% FNOL validates policy and notifies users
+    FNOL->>Policy: GET /api/policies/{policyId}
+    Policy-->>FNOL: Policy data
+    FNOL->>Notification: POST /api/notifications
+    Notification-->>Analytics: POST /api/analytics/events
+    FNOL->>Notification: POST /api/notifications
+
+    %% FNOL claim retrieval and assessment summary
+    Frontend->>Gateway: GET /api/fnol/claims/{claimId}
+    Gateway->>FNOL: GET /api/fnol/claims/{claimId}
+
+    Frontend->>Gateway: GET /api/fnol/claims/{claimId}/assessment-summary
+    Gateway->>FNOL: GET /api/fnol/claims/{claimId}/assessment-summary
+    FNOL->>Assessment: GET /api/claims/{claimId}/summary
+    Assessment-->>FNOL: Claim summary
+
+    %% Assessment creation workflow
+    Frontend->>Gateway: POST /api/assessments
+    Gateway->>Assessment: POST /api/assessments
+    Assessment->>Notification: POST /api/notifications
+    Notification-->>Analytics: POST /api/analytics/events
+
+    %% Assessment fraud lookup workflow
+    Frontend->>Gateway: GET /api/assessments/claim/{claimId}/fraud-checks
+    Gateway->>Assessment: GET /api/assessments/claim/{claimId}/fraud-checks
+    Assessment->>Fraud: GET /api/fraud-checks/claim/{claimId}
+
+    Frontend->>Gateway: POST /api/assessments/claim/{claimId}/fraud-checks
+    Gateway->>Assessment: POST /api/assessments/claim/{claimId}/fraud-checks
+    Assessment->>Fraud: POST /api/fraud-checks
+    Fraud-->>Notification: POST /api/notifications
+    Notification-->>Analytics: POST /api/analytics/events
+
+    %% Adjudication workflow
+    Frontend->>Gateway: POST /api/adjudications
+    Gateway->>Adjudication: POST /api/adjudications
+    Adjudication->>FNOL: GET /api/fnol/claims/{claimId}
+    Adjudication->>Assessment: GET /api/assessments/claim/{claimId}
+    Adjudication->>Fraud: GET /api/fraud-checks/claim/{claimId}
+    Adjudication->>Notification: POST /api/notifications
+
+    %% Automatic settlement initiation on approval
+    Adjudication->>Settlement: POST /api/settlements
+    Settlement->>FNOL: GET /api/fnol/claims/{claimId}
+    Settlement->>Adjudication: GET /api/adjudications/claim/{claimId}
+    Settlement->>Notification: POST /api/notifications
+    Settlement->>Analytics: POST /api/analytics/events
+
+    %% Analytics and monitoring
+    Notification->>Analytics: POST /api/analytics/events
+    Gateway->>Admin: status/health
+    Gateway-->>Frontend: 200/201 responses
+    Admin-->>Gateway: monitoring metrics
